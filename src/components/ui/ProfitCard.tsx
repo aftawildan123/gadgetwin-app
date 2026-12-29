@@ -1,17 +1,28 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { formatRupiah } from "@/lib/formatters";
 
 type Tone = "good" | "thin" | "loss" | "neutral";
 
-const PALETTE: Record<Tone, { bg: string; border: string; fg: string; hint: string }> = {
-  good: { bg: "#ECFDF5", border: "#A7F3D0", fg: "#047857", hint: "Untung sehat" },
-  thin: { bg: "#FFFBEB", border: "#FDE68A", fg: "#B45309", hint: "Margin tipis" },
-  loss: { bg: "#FEF2F2", border: "#FECACA", fg: "#B91C1C", hint: "Rugi" },
-  neutral: { bg: "#F8FAFC", border: "#E2E8F0", fg: "#475569", hint: "Isi harga jual untuk estimasi" },
+const TONE_CLASS: Record<Tone, { cls: string; hint: string }> = {
+  good: {
+    cls: "bg-[var(--color-profit-bg)] border-[var(--color-profit-border)] text-[var(--color-profit)]",
+    hint: "Untung sehat",
+  },
+  thin: {
+    cls: "bg-[var(--color-debt-bg)] border-[var(--color-debt-border)] text-[var(--color-debt)]",
+    hint: "Margin tipis",
+  },
+  loss: {
+    cls: "bg-[var(--color-loss-bg)] border-[var(--color-loss-border)] text-[var(--color-loss)]",
+    hint: "Rugi",
+  },
+  neutral: {
+    cls: "bg-[var(--bg-subtle)] border-[var(--border-subtle)] text-[var(--text-secondary)]",
+    hint: "Isi harga jual untuk estimasi",
+  },
 };
 
 export function getProfitTone(profit: number, modal: number, neutral = false): Tone {
@@ -22,7 +33,7 @@ export function getProfitTone(profit: number, modal: number, neutral = false): T
   return "good";
 }
 
-/** Kartu estimasi laba dengan warna halus: emerald (untung), amber (tipis), merah (rugi). */
+/** Kartu estimasi laba dengan warna halus mengikuti token tema aktif. */
 export function ProfitCard({
   label,
   profit,
@@ -35,20 +46,17 @@ export function ProfitCard({
   neutral?: boolean;
 }) {
   const tone = getProfitTone(profit, modal, neutral);
-  const p = PALETTE[tone];
+  const t = TONE_CLASS[tone];
   const pct = modal > 0 ? ((profit / modal) * 100).toFixed(1).replace(".", ",") : null;
 
   return (
-    <motion.div
-      initial={false}
-      animate={{ backgroundColor: p.bg, borderColor: p.border, color: p.fg }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
-      className="rounded-xl p-3.5 border flex items-center justify-between gap-3"
+    <div
+      className={`rounded-xl p-3.5 border flex items-center justify-between gap-3 transition-colors duration-300 ${t.cls}`}
     >
       <div>
         <div className="text-xs font-semibold">{label}</div>
         <div className="text-[11px] opacity-80">
-          {p.hint}
+          {t.hint}
           {!neutral && pct !== null ? ` • ROI ${pct}%` : ""}
         </div>
       </div>
@@ -57,6 +65,6 @@ export function ProfitCard({
         format={(v) => `${Math.round(v) > 0 ? "+" : ""}${formatRupiah(v)}`}
         className="text-base sm:text-lg font-bold"
       />
-    </motion.div>
+    </div>
   );
 }

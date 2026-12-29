@@ -328,15 +328,19 @@ function TambahStokContent() {
       ? [iosSignal.split(" ")[0], iosBh ? `BH ${iosBh}` : ""].filter(Boolean).join(" ")
       : [andWarranty, andRam].filter(Boolean).join(" ");
 
+  const fieldCls =
+    "w-full px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] text-sm focus:outline-none focus:border-[var(--accent-primary)] transition";
+  const lblCls = "block text-xs font-semibold text-[var(--text-primary)] mb-1";
+
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-heading font-bold text-2xl text-[#0F172A] tracking-tight">
+        <h1 className="font-heading font-bold text-2xl text-[var(--text-primary)] tracking-tight">
           {existingUnit
             ? `Edit Stok ${existingUnit.unit_code}`
             : "Tambah Stok & Auto-Post Studio"}
         </h1>
-        <p className="text-sm text-[#64748B]">
+        <p className="text-sm text-[var(--text-secondary)]">
           Input modal unit, catat Buku Kas otomatis, sekaligus buat bingkai
           cover 1:1 & caption IG/FB
         </p>
@@ -368,8 +372,8 @@ function TambahStokContent() {
           }`}
         >
           {/* Kategori Perangkat */}
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 space-y-3">
-            <label className="block text-xs font-semibold text-[#0F172A]">
+          <div className="gw-card p-4 sm:p-5 space-y-3">
+            <label className="block text-xs font-semibold text-[var(--text-primary)]">
               Kategori Perangkat
             </label>
             <Segmented
@@ -397,37 +401,39 @@ function TambahStokContent() {
                   ),
                 },
               ]}
-              className="bg-[#F1F5F9] p-1 rounded-xl"
+              className="bg-[var(--bg-subtle)] p-1 rounded-xl border border-[var(--border-subtle)]"
               buttonClassName="py-2.5 px-4 rounded-xl text-xs font-semibold"
               pillClassName={
                 category === "ios"
-                  ? "bg-[#18181B] rounded-lg shadow-sm"
+                  ? "bg-[var(--nav-active-bg)] rounded-lg shadow-sm"
                   : "bg-[#16A34A] rounded-lg shadow-sm"
               }
-              activeTextClassName="text-white"
-              inactiveTextClassName="text-[#475569] hover:text-[#0F172A]"
+              activeTextClassName={
+                category === "ios" ? "text-[var(--nav-active-text)]" : "text-white"
+              }
+              inactiveTextClassName="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             />
           </div>
 
           {/* Upload Foto */}
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="gw-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#0F172A]">
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
                 Upload Foto Unit (Slot 1 = Cover Utama)
               </span>
-              <span className="text-[11px] text-[#64748B]">
+              <span className="text-[11px] text-[var(--text-secondary)]">
                 {images.length}/10 foto
               </span>
             </div>
 
-            <label className="border-2 border-dashed border-[#CBD5E1] hover:border-[#D92D20] rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition bg-[#F8FAFC]">
-              <Upload className="w-6 h-6 text-[#D92D20] mb-1.5" />
-              <span className="text-xs font-semibold text-[#0F172A]">
+            <label className="border-2 border-dashed border-[var(--border-strong)] hover:border-[var(--accent-primary)] rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition bg-[var(--bg-page)]">
+              <Upload className="w-6 h-6 text-[var(--accent-soft-text)] mb-1.5" />
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
                 {uploadingPhoto
                   ? "Mengupload foto..."
                   : "Klik untuk pilih foto dari galeri / kamera"}
               </span>
-              <span className="text-[11px] text-[#64748B] mt-0.5">
+              <span className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                 Foto pertama otomatis masuk Bingkai GadgetWin 1080x1080px
               </span>
               <input
@@ -440,7 +446,7 @@ function TambahStokContent() {
             </label>
 
             {uploadError && (
-              <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]">
+              <div className="p-3 rounded-xl bg-[var(--color-loss-bg)] border border-[var(--color-loss-border)] text-xs font-medium text-[var(--color-loss)]">
                 Error Upload Cloudinary: {uploadError}
               </div>
             )}
@@ -451,7 +457,7 @@ function TambahStokContent() {
                   <div
                     key={idx}
                     onClick={() => setLightboxIdx(idx)}
-                    className="relative aspect-square rounded-xl overflow-hidden border border-[#E2E8F0] group cursor-zoom-in"
+                    className="relative aspect-square rounded-xl overflow-hidden border border-[var(--border-subtle)] group cursor-zoom-in"
                   >
                     <img
                       src={url}
@@ -459,7 +465,7 @@ function TambahStokContent() {
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                     {idx === 0 && (
-                      <span className="absolute bottom-1 left-1 right-1 text-[9px] font-bold bg-[#D92D20] text-white text-center py-0.5 rounded">
+                      <span className="absolute bottom-1 left-1 right-1 text-[9px] font-bold bg-[var(--accent-primary)] text-[var(--accent-primary-text)] text-center py-0.5 rounded">
                         Cover Utama
                       </span>
                     )}
@@ -480,107 +486,91 @@ function TambahStokContent() {
           </div>
 
           {/* Informasi Umum & Keuangan */}
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 space-y-4">
-            <h2 className="font-heading font-bold text-sm text-[#0F172A]">
+          <div className="gw-card p-4 sm:p-5 space-y-4">
+            <h2 className="font-heading font-bold text-sm text-[var(--text-primary)]">
               Informasi Umum & Keuangan
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Kode ID
-                </label>
+                <label className={lblCls}>Kode ID</label>
                 <input
                   type="text"
                   readOnly
                   value={nextCode}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] text-sm font-semibold text-[#475569]"
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-sm font-semibold text-[var(--text-secondary)]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Tanggal Beli *
-                </label>
+                <label className={lblCls}>Tanggal Beli *</label>
                 <input
                   type="date"
                   required
                   value={buyDate}
                   onChange={(e) => setBuyDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                  className={fieldCls}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  IMEI / SN (Opsional)
-                </label>
+                <label className={lblCls}>IMEI / SN (Opsional)</label>
                 <input
                   type="text"
                   value={imei}
                   onChange={(e) => setImei(e.target.value)}
                   placeholder="358910..."
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm tabular-nums"
+                  className={`${fieldCls} tabular-nums`}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                Merk & Tipe HP *
-              </label>
+              <label className={lblCls}>Merk & Tipe HP *</label>
               <input
                 type="text"
                 required
                 value={brandModel}
                 onChange={(e) => setBrandModel(e.target.value)}
                 placeholder="Misal: iPhone 15 Pro Max"
-                className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                className={fieldCls}
               />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Warna
-                </label>
+                <label className={lblCls}>Warna</label>
                 <input
                   type="text"
                   value={color}
                   onChange={(e) => setColor(e.target.value)}
                   placeholder="Natural Titanium"
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                  className={fieldCls}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Storage
-                </label>
+                <label className={lblCls}>Storage</label>
                 <input
                   type="text"
                   value={storage}
                   onChange={(e) => setStorage(e.target.value)}
                   placeholder="256GB"
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                  className={fieldCls}
                 />
               </div>
               <div className="col-span-2 sm:col-span-1">
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Kelengkapan
-                </label>
+                <label className={lblCls}>Kelengkapan</label>
                 <input
                   type="text"
                   value={completeness}
                   onChange={(e) => setCompleteness(e.target.value)}
                   placeholder="Fullset / Unit Only"
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                  className={fieldCls}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Harga Beli (Modal) *
-                </label>
+                <label className={lblCls}>Harga Beli (Modal) *</label>
                 <input
                   type="number"
                   required
@@ -588,33 +578,29 @@ function TambahStokContent() {
                   value={buyPrice}
                   onChange={(e) => setBuyPrice(e.target.value)}
                   placeholder="12100000"
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm tabular-nums"
+                  className={`${fieldCls} tabular-nums`}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Biaya Tambahan / Servis
-                </label>
+                <label className={lblCls}>Biaya Tambahan / Servis</label>
                 <input
                   type="number"
                   min={0}
                   value={repairCost}
                   onChange={(e) => setRepairCost(e.target.value)}
                   placeholder="0"
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm tabular-nums"
+                  className={`${fieldCls} tabular-nums`}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Harga Jual (Target)
-                </label>
+                <label className={lblCls}>Harga Jual (Target)</label>
                 <input
                   type="number"
                   min={0}
                   value={targetPrice}
                   onChange={(e) => setTargetPrice(e.target.value)}
                   placeholder="13500000"
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm tabular-nums"
+                  className={`${fieldCls} tabular-nums`}
                 />
               </div>
             </div>
@@ -627,12 +613,12 @@ function TambahStokContent() {
             />
 
             {!existingUnit && (
-              <label className="flex items-center gap-2.5 text-xs text-[#0F172A] cursor-pointer">
+              <label className="flex items-center gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={recordCashOut}
                   onChange={(e) => setRecordCashOut(e.target.checked)}
-                  className="w-4 h-4 accent-[#D92D20] rounded"
+                  className="w-4 h-4 accent-[var(--accent-primary)] rounded"
                 />
                 <span>
                   Catat otomatis sebagai Pengeluaran Pembelian Stok di Buku Kas
@@ -646,68 +632,58 @@ function TambahStokContent() {
           </div>
 
           {/* Spesifikasi Dinamis iOS vs Android */}
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 space-y-4">
-            <h2 className="font-heading font-bold text-sm text-[#0F172A]">
+          <div className="gw-card p-4 sm:p-5 space-y-4">
+            <h2 className="font-heading font-bold text-sm text-[var(--text-primary)]">
               Spesifikasi Khusus ({category === "ios" ? "iOS / iPhone" : "Android"})
             </h2>
 
             {category === "ios" ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                    Status Sinyal
-                  </label>
+                  <label className={lblCls}>Status Sinyal</label>
                   <input
                     type="text"
                     value={iosSignal}
                     onChange={(e) => setIosSignal(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                    className={fieldCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                    Battery Health (%)
-                  </label>
+                  <label className={lblCls}>Battery Health (%)</label>
                   <input
                     type="text"
                     value={iosBh}
                     onChange={(e) => setIosBh(e.target.value)}
                     placeholder="92%"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                    className={fieldCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                    3uTools
-                  </label>
+                  <label className={lblCls}>3uTools</label>
                   <input
                     type="text"
                     value={ios3u}
                     onChange={(e) => setIos3u(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                    className={fieldCls}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                      Face ID
-                    </label>
+                    <label className={lblCls}>Face ID</label>
                     <input
                       type="text"
                       value={iosFaceId}
                       onChange={(e) => setIosFaceId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                      className={fieldCls}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                      True Tone
-                    </label>
+                    <label className={lblCls}>True Tone</label>
                     <input
                       type="text"
                       value={iosTrueTone}
                       onChange={(e) => setIosTrueTone(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                      className={fieldCls}
                     />
                   </div>
                 </div>
@@ -715,54 +691,46 @@ function TambahStokContent() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                    RAM
-                  </label>
+                  <label className={lblCls}>RAM</label>
                   <input
                     type="text"
                     value={andRam}
                     onChange={(e) => setAndRam(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                    className={fieldCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                    Garansi
-                  </label>
+                  <label className={lblCls}>Garansi</label>
                   <input
                     type="text"
                     value={andWarranty}
                     onChange={(e) => setAndWarranty(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                    className={fieldCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                    Kondisi Layar
-                  </label>
+                  <label className={lblCls}>Kondisi Layar</label>
                   <input
                     type="text"
                     value={andScreen}
                     onChange={(e) => setAndScreen(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                    className={fieldCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                    Fingerprint & NFC
-                  </label>
+                  <label className={lblCls}>Fingerprint & NFC</label>
                   <input
                     type="text"
                     value={andFp}
                     onChange={(e) => setAndFp(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                    className={fieldCls}
                   />
                 </div>
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+              <label className={lblCls}>
                 Catatan Fisik / Minus (Kosongkan jika mulus no minus)
               </label>
               <textarea
@@ -770,7 +738,7 @@ function TambahStokContent() {
                 value={conditionNotes}
                 onChange={(e) => setConditionNotes(e.target.value)}
                 placeholder="Misal: Retak sehelai di pinggir kaca kamera 0.6x, hasil tetap jernih"
-                className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-sm"
+                className={fieldCls}
               />
             </div>
           </div>
@@ -779,25 +747,25 @@ function TambahStokContent() {
             whileTap={{ scale: 0.96 }}
             type="submit"
             disabled={saving}
-            className="w-full py-3.5 rounded-xl bg-[#D92D20] hover:bg-[#B42318] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer lg:hidden transition-colors"
+            className="w-full py-3.5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 text-[var(--accent-primary-text)] text-sm font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer lg:hidden transition-colors"
           >
             <Save className="w-4 h-4" />
             {saving ? "Menyimpan..." : "Simpan Stok"}
           </motion.button>
         </div>
 
-        {/* Kolom Kanan: Live Preview Sticky */}
+        {/* Kolom Kanan: Live Preview Sticky (Canvas dilindungi tanpa filter gelap) */}
         <div
           className={`lg:col-span-5 lg:sticky lg:top-6 space-y-4 ${
             mobileTab === "preview" ? "block" : "hidden lg:block"
           }`}
         >
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <div className="gw-card p-4 space-y-3 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#0F172A]">
+              <span className="text-xs font-bold text-[var(--text-primary)]">
                 Preview Cover Bingkai (1:1 • 1080px)
               </span>
-              <span className="text-[11px] font-semibold text-[#D92D20]">
+              <span className="text-[11px] font-semibold text-[var(--accent-soft-text)]">
                 Instagram Feed
               </span>
             </div>
@@ -813,7 +781,7 @@ function TambahStokContent() {
             />
           </div>
 
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 space-y-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <div className="gw-card p-4 space-y-3 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
             <Segmented
               layoutId="tambah-caption-pill"
               fullWidth
@@ -830,7 +798,7 @@ function TambahStokContent() {
               readOnly
               rows={9}
               value={activeCaption}
-              className="w-full p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs text-[#0F172A] leading-relaxed"
+              className="w-full p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-xs text-[var(--text-primary)] leading-relaxed"
             />
 
             <motion.button
@@ -851,10 +819,10 @@ function TambahStokContent() {
                   toast.error("Gagal menyalin caption.");
                 }
               }}
-              className="w-full py-2 rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="w-full py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               {copiedCaption ? (
-                <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                <Check className="w-3.5 h-3.5 text-[var(--color-profit)]" />
               ) : (
                 <Copy className="w-3.5 h-3.5" />
               )}
@@ -866,7 +834,7 @@ function TambahStokContent() {
             whileTap={{ scale: 0.96 }}
             type="submit"
             disabled={saving}
-            className="w-full py-3.5 rounded-xl bg-[#D92D20] hover:bg-[#B42318] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-colors"
+            className="w-full py-3.5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 text-[var(--accent-primary-text)] text-sm font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-colors"
           >
             <Save className="w-4 h-4" />
             {saving ? "Menyimpan..." : "Simpan Stok"}
@@ -899,7 +867,7 @@ export default function TambahStokPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-sm text-[#64748B]">
+        <div className="p-8 text-center text-sm text-[var(--text-secondary)]">
           Memuat studio stok...
         </div>
       }

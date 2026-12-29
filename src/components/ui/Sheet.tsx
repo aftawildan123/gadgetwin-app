@@ -62,7 +62,7 @@ export function Sheet({
       {open && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
           <motion.div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -72,7 +72,7 @@ export function Sheet({
           <motion.div
             role="dialog"
             aria-modal="true"
-            className={`relative w-full ${maxWidthClassName} bg-white rounded-t-3xl sm:rounded-2xl border border-[#E2E8F0] shadow-[0_10px_25px_-5px_rgba(15,23,42,0.18)] max-h-[92vh] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]`}
+            className={`relative w-full ${maxWidthClassName} bg-[var(--bg-card)] text-[var(--text-primary)] rounded-t-3xl sm:rounded-[var(--radius-card)] border border-[var(--border-subtle)] shadow-[0_14px_32px_-8px_rgba(0,0,0,0.35)] max-h-[92vh] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]`}
             initial={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.96, y: 8 }}
             animate={isMobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
             exit={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.97, y: 6 }}
@@ -90,10 +90,10 @@ export function Sheet({
           >
             {isMobile && (
               <div
-                className="sticky top-0 z-10 bg-white pt-2.5 pb-1.5 flex justify-center cursor-grab active:cursor-grabbing touch-none"
+                className="sticky top-0 z-10 bg-[var(--bg-card)] pt-2.5 pb-1.5 flex justify-center cursor-grab active:cursor-grabbing touch-none"
                 onPointerDown={(e) => dragControls.start(e)}
               >
-                <span className="w-10 h-1.5 rounded-full bg-[#CBD5E1]" />
+                <span className="w-10 h-1.5 rounded-full bg-[var(--border-strong)]" />
               </div>
             )}
             {children}

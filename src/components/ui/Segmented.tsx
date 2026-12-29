@@ -30,11 +30,11 @@ export function Segmented<T extends string>({
   value,
   onChange,
   layoutId,
-  className = "bg-[#F1F5F9] p-1 rounded-xl",
+  className = "bg-[var(--bg-subtle)] p-1 rounded-xl border border-[var(--border-subtle)]",
   buttonClassName = "px-3 py-1.5 rounded-lg text-xs font-semibold",
-  pillClassName = "bg-white shadow-sm rounded-lg",
-  activeTextClassName = "text-[#0F172A]",
-  inactiveTextClassName = "text-[#64748B] hover:text-[#0F172A]",
+  pillClassName = "bg-[var(--bg-card)] shadow-sm rounded-lg",
+  activeTextClassName = "text-[var(--text-primary)]",
+  inactiveTextClassName = "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
   fullWidth = false,
 }: SegmentedProps<T>) {
   return (

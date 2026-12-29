@@ -27,8 +27,8 @@ import { Segmented } from "@/components/ui/Segmented";
 import { ProfitCard } from "@/components/ui/ProfitCard";
 
 const inputCls =
-  "w-full px-3 py-2.5 rounded-xl border border-[#E2E8F0] text-sm bg-white focus:outline-none focus:border-[#D92D20] focus:ring-2 focus:ring-[#D92D20]/10 transition";
-const labelCls = "block text-xs font-semibold text-[#0F172A] mb-1";
+  "w-full px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] text-sm bg-[var(--bg-card)] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-primary)]/15 transition";
+const labelCls = "block text-xs font-semibold text-[var(--text-primary)] mb-1";
 const tap = { scale: 0.96 };
 
 function SheetHeader({
@@ -43,15 +43,15 @@ function SheetHeader({
   onClose: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between px-5 py-3.5 sm:py-4 border-b border-[#F1F5F9]">
+    <div className="flex items-center justify-between px-5 py-3.5 sm:py-4 border-b border-[var(--border-subtle)]">
       <div className="flex items-center gap-2 min-w-0">
         {icon}
         <div className="min-w-0">
-          <h3 className="font-heading font-bold text-base text-[#0F172A] truncate">
+          <h3 className="font-heading font-bold text-base text-[var(--text-primary)] truncate">
             {title}
           </h3>
           {subtitle && (
-            <p className="text-xs text-[#64748B] truncate">{subtitle}</p>
+            <p className="text-xs text-[var(--text-secondary)] truncate">{subtitle}</p>
           )}
         </div>
       </div>
@@ -60,7 +60,7 @@ function SheetHeader({
         type="button"
         aria-label="Tutup"
         onClick={onClose}
-        className="p-1.5 rounded-lg hover:bg-[#F1F5F9] text-[#64748B] cursor-pointer shrink-0"
+        className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] cursor-pointer shrink-0"
       >
         <X className="w-5 h-5" />
       </motion.button>
@@ -160,17 +160,21 @@ export function MarkSoldModal({
       />
 
       <div className="px-5 pt-4">
-        <div className="grid grid-cols-2 gap-1 p-1 bg-[#F1F5F9] rounded-xl text-[11px] font-semibold">
+        <div className="grid grid-cols-2 gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl text-[11px] font-semibold">
           <div
             className={`text-center py-1.5 rounded-lg transition-colors ${
-              step === 1 ? "bg-white text-[#0F172A] shadow-sm" : "text-[#64748B]"
+              step === 1
+                ? "bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm"
+                : "text-[var(--text-secondary)]"
             }`}
           >
             1. Input Transaksi
           </div>
           <div
             className={`text-center py-1.5 rounded-lg transition-colors ${
-              step === 2 ? "bg-white text-[#0F172A] shadow-sm" : "text-[#64748B]"
+              step === 2
+                ? "bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm"
+                : "text-[var(--text-secondary)]"
             }`}
           >
             2. Update SOLD OUT
@@ -180,9 +184,9 @@ export function MarkSoldModal({
 
       {step === 1 ? (
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 text-xs text-[#475569] flex justify-between">
+          <div className="bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-secondary)] flex justify-between">
             <span>Total Modal (Beli + Servis)</span>
-            <span className="font-bold text-[#0F172A] tabular-nums">
+            <span className="font-bold text-[var(--text-primary)] tabular-nums">
               {formatRupiah(modalTotal)}
             </span>
           </div>
@@ -240,8 +244,8 @@ export function MarkSoldModal({
                 { id: "Kirim Ekspedisi", label: "Kirim Ekspedisi" },
               ]}
               buttonClassName="px-3 py-2 rounded-lg text-xs font-semibold"
-              pillClassName="bg-[#D92D20] rounded-lg shadow-sm"
-              activeTextClassName="text-white"
+              pillClassName="bg-[var(--accent-primary)] rounded-lg shadow-sm"
+              activeTextClassName="text-[var(--accent-primary-text)]"
             />
           </div>
 
@@ -257,7 +261,7 @@ export function MarkSoldModal({
               whileTap={tap}
               type="button"
               onClick={close}
-              className="flex-1 py-3 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+              className="flex-1 py-3 rounded-xl border border-[var(--border-subtle)] text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
             >
               Batal
             </motion.button>
@@ -265,7 +269,7 @@ export function MarkSoldModal({
               whileTap={tap}
               type="submit"
               disabled={saving || numericPrice <= 0}
-              className="flex-1 py-3 rounded-xl bg-[#D92D20] hover:bg-[#B42318] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors"
+              className="flex-1 py-3 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 text-[var(--accent-primary-text)] text-sm font-semibold cursor-pointer transition-colors"
             >
               {saving ? "Menyimpan..." : "Konfirmasi Terjual"}
             </motion.button>
@@ -278,7 +282,7 @@ export function MarkSoldModal({
           transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
           className="p-5 space-y-4"
         >
-          <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl p-3 text-xs text-[#047857] font-medium">
+          <div className="bg-[var(--color-profit-bg)] border border-[var(--color-profit-border)] rounded-xl p-3 text-xs text-[var(--color-profit)] font-medium">
             Status unit diubah ke SOLD dan pemasukan sebesar{" "}
             <strong className="tabular-nums">
               {formatRupiah(soldUnit?.final_sell_price)}
@@ -287,14 +291,14 @@ export function MarkSoldModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
               Caption Update SOLD OUT (Siap Tempel ke IG / FB)
             </label>
             <textarea
               readOnly
               rows={8}
               value={soldCaption}
-              className="w-full p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs text-[#0F172A] font-mono leading-relaxed"
+              className="w-full p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs text-[var(--text-primary)] font-mono leading-relaxed"
             />
           </div>
 
@@ -302,7 +306,7 @@ export function MarkSoldModal({
             <motion.button
               whileTap={tap}
               onClick={handleCopy}
-              className="flex-1 py-3 px-3 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              className="flex-1 py-3 px-3 rounded-xl bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-opacity hover:opacity-90"
             >
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               {copied ? "Tersalin!" : "Salin Caption SOLD OUT"}
@@ -313,7 +317,7 @@ export function MarkSoldModal({
                 href={soldUnit.ig_permalink}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 py-3 px-3 rounded-xl bg-[#FEF3F2] hover:bg-[#FEE4E2] text-[#B42318] text-sm font-semibold flex items-center justify-center gap-2"
+                className="flex-1 py-3 px-3 rounded-xl bg-[var(--accent-soft-bg)] text-[var(--accent-soft-text)] text-sm font-semibold flex items-center justify-center gap-2"
               >
                 Buka Postingan IG
                 <ExternalLink className="w-4 h-4" />
@@ -372,12 +376,12 @@ export function MarkLostModal({
       <SheetHeader
         title="Tandai Hilang / Rusak"
         subtitle={`${unit.unit_code} • ${unit.brand_model}`}
-        icon={<AlertTriangle className="w-5 h-5 text-[#EF4444] shrink-0" />}
+        icon={<AlertTriangle className="w-5 h-5 text-[var(--color-loss)] shrink-0" />}
         onClose={close}
       />
 
       <form onSubmit={handleSubmit} className="p-5 space-y-4">
-        <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-3 text-xs text-[#B91C1C]">
+        <div className="bg-[var(--color-loss-bg)] border border-[var(--color-loss-border)] rounded-xl p-3 text-xs text-[var(--color-loss)]">
           Unit <strong>{unit.unit_code}</strong> akan dicatat sebagai kerugian
           non-operasional (<strong>LOST</strong>) sebesar modal{" "}
           <strong className="tabular-nums">
@@ -414,7 +418,7 @@ export function MarkLostModal({
             whileTap={tap}
             type="button"
             onClick={close}
-            className="flex-1 py-3 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-[#475569] cursor-pointer"
+            className="flex-1 py-3 rounded-xl border border-[var(--border-subtle)] text-sm font-semibold text-[var(--text-secondary)] cursor-pointer"
           >
             Batal
           </motion.button>
@@ -422,7 +426,7 @@ export function MarkLostModal({
             whileTap={tap}
             type="submit"
             disabled={saving}
-            className="flex-1 py-3 rounded-xl bg-[#EF4444] hover:bg-red-600 text-white text-sm font-semibold cursor-pointer transition-colors"
+            className="flex-1 py-3 rounded-xl bg-[#B4232F] hover:bg-[#961B25] text-white text-sm font-semibold cursor-pointer transition-colors"
           >
             {saving ? "Menyimpan..." : "Simpan Status LOST"}
           </motion.button>
@@ -505,7 +509,11 @@ export function AddCashFlowModal({
             { id: "MASUK", label: "Kas Masuk" },
           ]}
           buttonClassName="py-2 rounded-lg text-xs font-semibold"
-          activeTextClassName={type === "KELUAR" ? "text-[#EF4444]" : "text-[#10B981]"}
+          activeTextClassName={
+            type === "KELUAR"
+              ? "text-[var(--color-loss)]"
+              : "text-[var(--color-profit)]"
+          }
         />
 
         <div className="grid grid-cols-2 gap-3">
@@ -575,7 +583,7 @@ export function AddCashFlowModal({
             whileTap={tap}
             type="button"
             onClick={close}
-            className="flex-1 py-3 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-[#475569] cursor-pointer"
+            className="flex-1 py-3 rounded-xl border border-[var(--border-subtle)] text-sm font-semibold text-[var(--text-secondary)] cursor-pointer"
           >
             Batal
           </motion.button>
@@ -583,7 +591,7 @@ export function AddCashFlowModal({
             whileTap={tap}
             type="submit"
             disabled={saving}
-            className="flex-1 py-3 rounded-xl bg-[#D92D20] hover:bg-[#B42318] text-white text-sm font-semibold cursor-pointer transition-colors"
+            className="flex-1 py-3 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-text)] text-sm font-semibold cursor-pointer transition-colors"
           >
             {saving ? "Menyimpan..." : "Simpan Transaksi"}
           </motion.button>
@@ -632,19 +640,19 @@ export function UploadConfirmModal({
 
   return (
     <Sheet open onClose={onLater} maxWidthClassName="sm:max-w-md">
-      <div className="p-5 text-center border-b border-[#F1F5F9]">
+      <div className="p-5 text-center border-b border-[var(--border-subtle)]">
         <motion.div
           initial={{ scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 420, damping: 18, delay: 0.08 }}
-          className="w-12 h-12 rounded-2xl bg-[#ECFDF5] text-[#10B981] flex items-center justify-center mx-auto mb-3"
+          className="w-12 h-12 rounded-2xl bg-[var(--color-profit-bg)] text-[var(--color-profit)] flex items-center justify-center mx-auto mb-3"
         >
           <Check className="w-6 h-6" />
         </motion.div>
-        <h3 className="font-heading font-bold text-lg text-[#0F172A]">
+        <h3 className="font-heading font-bold text-lg text-[var(--text-primary)]">
           Stok Berhasil Disimpan!
         </h3>
-        <p className="text-xs text-[#64748B] mt-1">
+        <p className="text-xs text-[var(--text-secondary)] mt-1">
           {unit.unit_code} • {unit.brand_model}. Apakah ingin langsung upload ke
           Instagram / salin untuk Facebook sekarang, atau nanti saja?
         </p>
@@ -652,7 +660,7 @@ export function UploadConfirmModal({
 
       <div className="p-5 space-y-2.5">
         {statusMsg && (
-          <div className="p-2.5 rounded-xl bg-[#FEF2F2] text-[#B91C1C] text-xs">
+          <div className="p-2.5 rounded-xl bg-[var(--color-loss-bg)] text-[var(--color-loss)] text-xs">
             {statusMsg}
           </div>
         )}
@@ -661,7 +669,7 @@ export function UploadConfirmModal({
           whileTap={tap}
           onClick={handleIG}
           disabled={uploading}
-          className="w-full py-3 px-4 rounded-xl bg-[#D92D20] hover:bg-[#B42318] disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+          className="w-full py-3 px-4 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 text-[var(--accent-primary-text)] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
         >
           <Camera className="w-4 h-4" />
           {uploading ? "Mengupload ke IG..." : "Upload ke IG Sekarang"}
@@ -670,24 +678,24 @@ export function UploadConfirmModal({
         <motion.button
           whileTap={tap}
           onClick={() => onDownloadPhotos(igCaption)}
-          className="w-full py-3 px-4 rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full py-3 px-4 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
         >
-          <Download className="w-4 h-4 text-[#D92D20]" />
+          <Download className="w-4 h-4 text-[var(--accent-soft-text)]" />
           Unduh Semua Foto + Salin Caption IG
         </motion.button>
 
         <motion.button
           whileTap={tap}
           onClick={() => onDownloadPhotos(fbCaption)}
-          className="w-full py-3 px-4 rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full py-3 px-4 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
         >
-          <Share2 className="w-4 h-4 text-[#475569]" />
+          <Share2 className="w-4 h-4 text-[var(--text-secondary)]" />
           Salin Caption & Foto FB
         </motion.button>
 
         {framedDataUrl && (
           <div className="pt-1 text-center">
-            <span className="text-[11px] text-[#64748B]">
+            <span className="text-[11px] text-[var(--text-secondary)]">
               Cover bingkai 1080x1080px sudah siap diunduh
             </span>
           </div>
@@ -696,7 +704,7 @@ export function UploadConfirmModal({
         <motion.button
           whileTap={tap}
           onClick={onLater}
-          className="w-full py-2.5 px-4 rounded-xl text-[#64748B] hover:bg-[#F1F5F9] text-sm font-medium cursor-pointer"
+          className="w-full py-2.5 px-4 rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] text-sm font-medium cursor-pointer"
         >
           Nanti Saja (Ke Daftar Stok)
         </motion.button>

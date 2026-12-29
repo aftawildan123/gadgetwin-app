@@ -132,14 +132,16 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
             opacity: visible ? 1 : 0,
           }}
           transition={{ duration: reduce ? 0 : 0.15 }}
-          className="w-10 h-10 rounded-full bg-white border border-[#E2E8F0] shadow-[0_6px_18px_rgba(15,23,42,0.12)] flex items-center justify-center"
+          className="w-10 h-10 rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[0_6px_18px_rgba(0,0,0,0.18)] flex items-center justify-center"
         >
           {refreshing ? (
-            <Loader2 className="w-5 h-5 text-[#D92D20] animate-spin" />
+            <Loader2 className="w-5 h-5 text-[var(--accent-primary)] animate-spin" />
           ) : (
             <ArrowDown
               className={`w-5 h-5 transition-colors ${
-                progress >= 1 ? "text-[#D92D20]" : "text-[#64748B]"
+                progress >= 1
+                  ? "text-[var(--accent-primary)]"
+                  : "text-[var(--text-secondary)]"
               }`}
               style={{
                 transform: `rotate(${rotation}deg)`,

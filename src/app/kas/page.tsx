@@ -101,10 +101,10 @@ export default function BukuKasPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-heading font-bold text-2xl text-[#0F172A] tracking-tight">
+          <h1 className="font-heading font-bold text-2xl text-[var(--text-primary)] tracking-tight">
             Buku Kas & Arus Keuangan
           </h1>
-          <p className="text-sm text-[#64748B]">
+          <p className="text-sm text-[var(--text-secondary)]">
             Rekap kas masuk, pembelian stok, biaya operasional, dan utang modal
           </p>
         </div>
@@ -113,15 +113,15 @@ export default function BukuKasPage() {
           <motion.button
             whileTap={tap}
             onClick={handleExport}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer transition-colors"
           >
-            <Download className="w-4 h-4 text-[#64748B]" />
+            <Download className="w-4 h-4 text-[var(--text-secondary)]" />
             Export Excel
           </motion.button>
           <motion.button
             whileTap={tap}
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D92D20] hover:bg-[#B42318] text-white text-xs font-semibold shadow-sm cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-text)] text-xs font-semibold shadow-sm cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" />
             Catat Transaksi Kas
@@ -136,64 +136,64 @@ export default function BukuKasPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <motion.div
             whileHover={{ y: -2 }}
-            className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+            className="gw-card p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
           >
-            <div className="text-xs font-medium text-[#64748B] mb-1">
+            <div className="text-xs font-medium text-[var(--text-secondary)] mb-1">
               Saldo Kas Saat Ini
             </div>
             <AnimatedNumber
               value={summary.saldo}
-              className="block font-heading font-bold text-lg sm:text-2xl text-[#0F172A]"
+              className="block font-heading font-bold text-lg sm:text-2xl text-[var(--text-primary)]"
             />
-            <div className="text-[11px] text-[#64748B] mt-1">
+            <div className="text-[11px] text-[var(--text-secondary)] mt-1">
               Tunai + Rekening
             </div>
           </motion.div>
 
           <motion.div
             whileHover={{ y: -2 }}
-            className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+            className="gw-card p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
           >
-            <div className="text-xs font-medium text-[#64748B] mb-1">
+            <div className="text-xs font-medium text-[var(--text-secondary)] mb-1">
               Total Kas Masuk
             </div>
             <AnimatedNumber
               value={summary.totalMasuk}
-              className="block font-heading font-bold text-lg sm:text-2xl text-[#10B981]"
+              className="block font-heading font-bold text-lg sm:text-2xl text-[var(--color-profit)]"
             />
-            <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857]">
+            <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--color-profit-bg)] text-[var(--color-profit)]">
               Penjualan & Modal
             </span>
           </motion.div>
 
           <motion.div
             whileHover={{ y: -2 }}
-            className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+            className="gw-card p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
           >
-            <div className="text-xs font-medium text-[#64748B] mb-1">
+            <div className="text-xs font-medium text-[var(--text-secondary)] mb-1">
               Total Kas Keluar
             </div>
             <AnimatedNumber
               value={summary.totalKeluar}
-              className="block font-heading font-bold text-lg sm:text-2xl text-[#EF4444]"
+              className="block font-heading font-bold text-lg sm:text-2xl text-[var(--color-loss)]"
             />
-            <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#B91C1C]">
+            <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--color-loss-bg)] text-[var(--color-loss)]">
               Beli HP & Operasional
             </span>
           </motion.div>
 
           <motion.div
             whileHover={{ y: -2 }}
-            className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+            className="gw-card p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
           >
-            <div className="text-xs font-medium text-[#64748B] mb-1">
+            <div className="text-xs font-medium text-[var(--text-secondary)] mb-1">
               Utang Modal Aktif
             </div>
             <AnimatedNumber
               value={summary.utangAktif}
-              className="block font-heading font-bold text-lg sm:text-2xl text-[#F59E0B]"
+              className="block font-heading font-bold text-lg sm:text-2xl text-[var(--color-debt)]"
             />
-            <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309]">
+            <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--color-debt-bg)] text-[var(--color-debt)]">
               {summary.utangAktif > 0 ? "Belum Lunas" : "Lunas"}
             </span>
           </motion.div>
@@ -201,15 +201,15 @@ export default function BukuKasPage() {
       )}
 
       {/* Filter Bar */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-3.5 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="gw-card p-3.5 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari keterangan, kode transaksi, atau kode unit (HP-027)..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:border-[#D92D20] focus:ring-2 focus:ring-[#D92D20]/10 transition"
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-primary)]/15 transition"
           />
         </div>
 
@@ -217,7 +217,7 @@ export default function BukuKasPage() {
           <select
             value={monthFilter}
             onChange={(e) => setMonthFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs font-semibold bg-white"
+            className="px-3 py-2 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold bg-[var(--bg-card)] text-[var(--text-primary)]"
           >
             <option value="ALL">Semua Bulan</option>
             <option value="2026-12">Desember 2026</option>
@@ -241,10 +241,10 @@ export default function BukuKasPage() {
       </div>
 
       {/* Tabel Mutasi */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="gw-card overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-xs">
+            <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs">
               <tr>
                 <th className="py-3 px-4 font-semibold">No / Tanggal</th>
                 <th className="py-3 px-4 font-semibold">Kategori</th>
@@ -255,14 +255,14 @@ export default function BukuKasPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1F5F9]">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {dataLoading ? (
                 <TableRowsSkeleton rows={8} cols={5} />
               ) : rowsWithRunningBalance.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-8 text-center text-xs text-[#64748B]"
+                    className="py-8 text-center text-xs text-[var(--text-secondary)]"
                   >
                     Belum ada transaksi kas yang cocok.
                   </td>
@@ -273,13 +273,13 @@ export default function BukuKasPage() {
                   return (
                     <tr
                       key={c.trx_code}
-                      className="hover:bg-[#F8FAFC] transition-colors"
+                      className="hover:bg-[var(--bg-subtle)]/60 transition-colors"
                     >
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="font-semibold text-[#0F172A] text-xs">
+                        <div className="font-semibold text-[var(--text-primary)] text-xs">
                           {c.trx_code}
                         </div>
-                        <div className="text-[11px] text-[#64748B]">
+                        <div className="text-[11px] text-[var(--text-secondary)]">
                           {formatTanggal(c.date)}
                         </div>
                       </td>
@@ -287,26 +287,28 @@ export default function BukuKasPage() {
                         <span
                           className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
                             isMasuk
-                              ? "bg-[#ECFDF5] text-[#047857]"
+                              ? "bg-[var(--color-profit-bg)] text-[var(--color-profit)]"
                               : c.category === "OPERASIONAL"
-                              ? "bg-[#F1F5F9] text-[#475569]"
-                              : "bg-[#FEF2F2] text-[#B91C1C]"
+                              ? "bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                              : "bg-[var(--color-loss-bg)] text-[var(--color-loss)]"
                           }`}
                         >
                           {CATEGORY_LABELS[c.category] || c.category}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-xs text-[#0F172A] font-medium">
+                      <td className="py-3 px-4 text-xs text-[var(--text-primary)] font-medium">
                         {c.description}
                       </td>
                       <td
                         className={`py-3 px-4 text-right font-bold tabular-nums whitespace-nowrap text-xs ${
-                          isMasuk ? "text-[#10B981]" : "text-[#EF4444]"
+                          isMasuk
+                            ? "text-[var(--color-profit)]"
+                            : "text-[var(--color-loss)]"
                         }`}
                       >
                         {isMasuk ? "+" : "-"} {formatRupiah(c.amount)}
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-[#0F172A] tabular-nums whitespace-nowrap text-xs">
+                      <td className="py-3 px-4 text-right font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap text-xs">
                         {formatRupiah(c.runningBalance)}
                       </td>
                     </tr>

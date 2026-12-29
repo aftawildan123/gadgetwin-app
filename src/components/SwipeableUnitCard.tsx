@@ -219,7 +219,7 @@ export function SwipeableUnitCard({
         onDragStart={handleDragStart}
         onDrag={handleDrag}
         onDragEnd={handleDragEnd}
-        className="relative z-10 touch-pan-y bg-white rounded-2xl"
+        className="relative z-10 touch-pan-y bg-[var(--bg-card)] rounded-[var(--radius-card)]"
       >
         {children}
       </motion.div>

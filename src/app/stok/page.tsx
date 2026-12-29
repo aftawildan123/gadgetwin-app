@@ -202,10 +202,10 @@ export default function StokPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-heading font-bold text-2xl text-[#0F172A] tracking-tight">
+          <h1 className="font-heading font-bold text-2xl text-[var(--text-primary)] tracking-tight">
             Manajemen Stok HP
           </h1>
-          <p className="text-sm text-[#64748B]">
+          <p className="text-sm text-[var(--text-secondary)]">
             Kelola unit ready, terjual, hilang/rusak, serta posting IG & FB
           </p>
         </div>
@@ -214,15 +214,15 @@ export default function StokPage() {
           <motion.button
             whileTap={tap}
             onClick={handleExport}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer transition-colors"
           >
-            <Download className="w-4 h-4 text-[#64748B]" />
+            <Download className="w-4 h-4 text-[var(--text-secondary)]" />
             Export Excel
           </motion.button>
           <motion.div whileTap={tap}>
             <Link
               href="/tambah"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D92D20] hover:bg-[#B42318] text-white text-xs font-semibold shadow-sm transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-text)] text-xs font-semibold shadow-sm transition-colors"
             >
               <Plus className="w-4 h-4" />
               Tambah Stok HP
@@ -232,16 +232,16 @@ export default function StokPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-3.5 space-y-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="gw-card p-3.5 space-y-3 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari tipe HP, kode ID (HP-027), catatan, atau IMEI..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-sm focus:outline-none focus:border-[#D92D20] focus:ring-2 focus:ring-[#D92D20]/10 transition"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] text-sm focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-primary)]/15 transition"
             />
           </div>
 
@@ -269,7 +269,7 @@ export default function StokPage() {
                 ),
               },
             ]}
-            className="bg-[#F1F5F9] p-1 rounded-xl self-start"
+            className="bg-[var(--bg-subtle)] p-1 rounded-xl self-start border border-[var(--border-subtle)]"
           />
         </div>
 
@@ -286,10 +286,10 @@ export default function StokPage() {
                 { id: "SOLD", label: `Terjual (${counts.SOLD})` },
                 { id: "LOST", label: `Hilang/Rusak (${counts.LOST})` },
               ]}
-              className="bg-[#F1F5F9] p-1 rounded-xl w-max"
-              pillClassName="bg-[#0F172A] rounded-lg shadow-sm"
-              activeTextClassName="text-white"
-              inactiveTextClassName="text-[#475569] hover:text-[#0F172A]"
+              className="bg-[var(--bg-subtle)] p-1 rounded-xl w-max border border-[var(--border-subtle)]"
+              pillClassName="bg-[var(--nav-active-bg)] rounded-lg shadow-sm"
+              activeTextClassName="text-[var(--nav-active-text)]"
+              inactiveTextClassName="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             />
           </div>
 
@@ -303,11 +303,11 @@ export default function StokPage() {
               { id: "ios", label: "iOS" },
               { id: "android", label: "Android" },
             ]}
-            className="bg-white border border-[#E2E8F0] p-1 rounded-full"
+            className="bg-[var(--bg-page)] border border-[var(--border-subtle)] p-1 rounded-full"
             buttonClassName="px-3 py-1 rounded-full text-xs font-semibold"
-            pillClassName="bg-[#D92D20] rounded-full shadow-sm"
-            activeTextClassName="text-white"
-            inactiveTextClassName="text-[#475569] hover:text-[#0F172A]"
+            pillClassName="bg-[var(--accent-primary)] rounded-full shadow-sm"
+            activeTextClassName="text-[var(--accent-primary-text)]"
+            inactiveTextClassName="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           />
         </div>
       </div>
@@ -317,10 +317,10 @@ export default function StokPage() {
         viewMode === "card" ? (
           <StockCardSkeletonGrid count={6} />
         ) : (
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
+          <div className="gw-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+                <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-secondary)]">
                   <tr>
                     <th className="py-3 px-4 font-semibold">Kode ID</th>
                     <th className="py-3 px-4 font-semibold">Tgl Beli</th>
@@ -329,7 +329,7 @@ export default function StokPage() {
                     <th className="py-3 px-4 font-semibold text-right">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F5F9]">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   <TableRowsSkeleton rows={7} cols={5} />
                 </tbody>
               </table>
@@ -337,12 +337,12 @@ export default function StokPage() {
           </div>
         )
       ) : filteredUnits.length === 0 ? (
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-10 text-center">
-          <Smartphone className="w-10 h-10 text-[#94A3B8] mx-auto mb-2" />
-          <p className="text-sm font-semibold text-[#0F172A]">
+        <div className="gw-card p-10 text-center">
+          <Smartphone className="w-10 h-10 text-[var(--text-secondary)] mx-auto mb-2" />
+          <p className="text-sm font-semibold text-[var(--text-primary)]">
             Tidak ada unit yang cocok
           </p>
-          <p className="text-xs text-[#64748B] mt-1">
+          <p className="text-xs text-[var(--text-secondary)] mt-1">
             Ubah kata kunci pencarian atau tambah stok unit baru.
           </p>
         </div>
@@ -377,13 +377,13 @@ export default function StokPage() {
                   ease: [0.2, 0, 0, 1],
                 }}
                 whileHover={{ y: -2 }}
-                className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-[0_10px_24px_-12px_rgba(15,23,42,0.16)] transition-shadow flex flex-col justify-between h-full"
+                className="gw-card overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.22)] transition-shadow flex flex-col justify-between h-full"
               >
                 <div>
                   {/* Foto / Placeholder dengan hover zoom & klik lightbox */}
                   <div
                     onClick={() => openUnitLightbox(unit)}
-                    className={`relative h-48 bg-[#F1F5F9] flex items-center justify-center overflow-hidden group ${
+                    className={`relative h-48 bg-[var(--bg-subtle)] flex items-center justify-center overflow-hidden group ${
                       coverImg ? "cursor-zoom-in" : ""
                     }`}
                   >
@@ -395,7 +395,7 @@ export default function StokPage() {
                           className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors flex items-center justify-center">
-                          <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 backdrop-blur-sm text-[#0F172A] text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                          <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-[var(--bg-elevated)] backdrop-blur-sm text-[var(--text-primary)] text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
                             <ZoomIn className="w-3.5 h-3.5" />
                             Lihat Foto{photoCount > 1 ? ` (${photoCount})` : ""}
                           </span>
@@ -403,8 +403,8 @@ export default function StokPage() {
                       </>
                     ) : (
                       <div className="text-center px-4">
-                        <Smartphone className="w-9 h-9 text-[#94A3B8] mx-auto mb-1" />
-                        <span className="text-[11px] font-medium text-[#64748B]">
+                        <Smartphone className="w-9 h-9 text-[var(--text-secondary)] mx-auto mb-1" />
+                        <span className="text-[11px] font-medium text-[var(--text-secondary)]">
                           Belum ada foto (Hasil Import / Draft)
                         </span>
                       </div>
@@ -444,10 +444,10 @@ export default function StokPage() {
                   <div className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-[11px] text-[#64748B] font-medium">
+                        <div className="text-[11px] text-[var(--text-secondary)] font-medium">
                           {unit.unit_code} • Beli {formatTanggal(unit.buy_date)}
                         </div>
-                        <h3 className="font-heading font-bold text-base text-[#0F172A] leading-snug mt-0.5">
+                        <h3 className="font-heading font-bold text-base text-[var(--text-primary)] leading-snug mt-0.5">
                           {unit.brand_model}
                         </h3>
                       </div>
@@ -455,7 +455,7 @@ export default function StokPage() {
                         <Link
                           href={`/tambah?edit=${unit.unit_code}`}
                           title="Edit / Lengkapi Data"
-                          className="p-1.5 rounded-lg hover:bg-[#F1F5F9] text-[#64748B] block"
+                          className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] block"
                         >
                           <Edit3 className="w-4 h-4" />
                         </Link>
@@ -463,7 +463,7 @@ export default function StokPage() {
                     </div>
 
                     <div>
-                      <div className="font-heading font-bold text-lg text-[#0F172A] tabular-nums">
+                      <div className="font-heading font-bold text-lg text-[var(--text-primary)] tabular-nums">
                         {isSold
                           ? formatRupiah(unit.final_sell_price)
                           : isLost
@@ -472,7 +472,7 @@ export default function StokPage() {
                           ? formatRupiah(unit.target_price)
                           : "Harga Jual Belum Diisi"}
                       </div>
-                      <div className="text-xs text-[#64748B] tabular-nums">
+                      <div className="text-xs text-[var(--text-secondary)] tabular-nums">
                         Modal: {formatRupiah(unit.buy_price)} (+Servis{" "}
                         {formatRupiah(unit.repair_cost)})
                       </div>
@@ -481,7 +481,7 @@ export default function StokPage() {
                     {/* Badges info & IG */}
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                       {unit.condition_notes && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#475569] line-clamp-1">
+                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--text-secondary)] line-clamp-1">
                           {unit.condition_notes}
                         </span>
                       )}
@@ -490,8 +490,8 @@ export default function StokPage() {
                         <span
                           className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
                             unit.instagram_post_id
-                              ? "bg-[#ECFDF5] text-[#047857]"
-                              : "bg-[#FFFBEB] text-[#B45309]"
+                              ? "bg-[var(--color-profit-bg)] text-[var(--color-profit)]"
+                              : "bg-[var(--color-debt-bg)] text-[var(--color-debt)]"
                           }`}
                         >
                           {unit.instagram_post_id
@@ -501,13 +501,13 @@ export default function StokPage() {
                       )}
 
                       {isSold && (
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#ECFDF5] text-[#047857] tabular-nums">
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[var(--color-profit-bg)] text-[var(--color-profit)] tabular-nums">
                           Laba +{formatRupiah(unit.net_profit)}
                         </span>
                       )}
 
                       {isLost && (
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FEF2F2] text-[#B91C1C]">
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[var(--color-loss-bg)] text-[var(--color-loss)]">
                           {unit.loss_reason || "Unit Hilang/Rusak"}
                         </span>
                       )}
@@ -516,7 +516,7 @@ export default function StokPage() {
                 </div>
 
                 {/* Action Footer */}
-                <div className="px-4 pb-4 pt-2 border-t border-[#F1F5F9]">
+                <div className="px-4 pb-4 pt-2 border-t border-[var(--border-subtle)]">
                   {isReady ? (
                     <div className="space-y-2">
                       <div className="grid grid-cols-3 gap-1.5">
@@ -524,7 +524,7 @@ export default function StokPage() {
                           whileTap={tap}
                           onClick={() => handleUploadIG(unit)}
                           disabled={uploadingId === unit.unit_code}
-                          className="py-2 px-2 rounded-xl bg-[#D92D20] hover:bg-[#B42318] text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                          className="py-2 px-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-text)] text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors"
                         >
                           <Camera className="w-3.5 h-3.5" />
                           {uploadingId === unit.unit_code ? "..." : "Upload IG"}
@@ -532,10 +532,10 @@ export default function StokPage() {
                         <motion.button
                           whileTap={tap}
                           onClick={() => handleCopyFB(unit)}
-                          className="py-2 px-2 rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#0F172A] text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                          className="py-2 px-2 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors"
                         >
                           {copiedId === unit.unit_code ? (
-                            <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                            <Check className="w-3.5 h-3.5 text-[var(--color-profit)]" />
                           ) : (
                             <Copy className="w-3.5 h-3.5" />
                           )}
@@ -544,7 +544,7 @@ export default function StokPage() {
                         <motion.button
                           whileTap={tap}
                           onClick={() => setSoldTarget(unit)}
-                          className="py-2 px-2 rounded-xl border border-[#10B981] text-[#047857] hover:bg-[#ECFDF5] text-[11px] font-semibold cursor-pointer transition-colors"
+                          className="py-2 px-2 rounded-xl border border-[var(--color-profit-border)] bg-[var(--color-profit-bg)] text-[var(--color-profit)] text-[11px] font-semibold cursor-pointer transition-opacity hover:opacity-90"
                         >
                           Terjual
                         </motion.button>
@@ -552,7 +552,7 @@ export default function StokPage() {
                       <motion.button
                         whileTap={tap}
                         onClick={() => setLostTarget(unit)}
-                        className="w-full py-1.5 rounded-lg text-[11px] font-medium text-[#64748B] hover:text-[#EF4444] hover:bg-[#FEF2F2] flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                        className="w-full py-1.5 rounded-lg text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--color-loss)] hover:bg-[var(--color-loss-bg)] flex items-center justify-center gap-1 transition-colors cursor-pointer"
                       >
                         <AlertTriangle className="w-3 h-3" />
                         Tandai Hilang / Rusak
@@ -560,20 +560,20 @@ export default function StokPage() {
                     </div>
                   ) : isSold ? (
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-[#64748B]">
+                      <span className="text-[11px] text-[var(--text-secondary)]">
                         Laku {formatTanggal(unit.sell_date)} •{" "}
                         {unit.transaction_method || "COD"}
                       </span>
                       <motion.button
                         whileTap={tap}
                         onClick={() => handleCopySoldOut(unit)}
-                        className="py-1.5 px-3 rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[11px] font-semibold text-[#0F172A] cursor-pointer transition-colors"
+                        className="py-1.5 px-3 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer transition-colors"
                       >
                         Salin SOLD OUT
                       </motion.button>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between text-[11px] text-[#EF4444] font-medium">
+                    <div className="flex items-center justify-between text-[11px] text-[var(--color-loss)] font-medium">
                       <span>Tercatat {formatTanggal(unit.sell_date)}</span>
                       <span>Masuk Rugi Aktual</span>
                     </div>
@@ -586,10 +586,10 @@ export default function StokPage() {
         </div>
       ) : (
         /* Mode Tabel (Persis Excel Stok & Penjualan) */
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+        <div className="gw-card overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+              <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-secondary)]">
                 <tr>
                   <th className="py-3 px-3 font-semibold">Kode ID</th>
                   <th className="py-3 px-3 font-semibold">Tgl Beli</th>
@@ -609,41 +609,41 @@ export default function StokPage() {
                   <th className="py-3 px-3 font-semibold">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {filteredUnits.map((u) => {
                   const modal = (u.buy_price || 0) + (u.repair_cost || 0);
                   return (
                     <tr
                       key={u.unit_code}
-                      className="hover:bg-[#F8FAFC] transition-colors"
+                      className="hover:bg-[var(--bg-subtle)]/60 transition-colors"
                     >
-                      <td className="py-3 px-3 font-semibold text-[#0F172A]">
+                      <td className="py-3 px-3 font-semibold text-[var(--text-primary)]">
                         <Link
                           href={`/tambah?edit=${u.unit_code}`}
-                          className="hover:text-[#D92D20] hover:underline"
+                          className="hover:text-[var(--accent-soft-text)] hover:underline"
                         >
                           {u.unit_code}
                         </Link>
                       </td>
-                      <td className="py-3 px-3 text-[#64748B] whitespace-nowrap">
+                      <td className="py-3 px-3 text-[var(--text-secondary)] whitespace-nowrap">
                         {formatTanggal(u.buy_date)}
                       </td>
-                      <td className="py-3 px-3 font-semibold text-[#0F172A]">
+                      <td className="py-3 px-3 font-semibold text-[var(--text-primary)]">
                         {u.brand_model}
                       </td>
-                      <td className="py-3 px-3 text-[#64748B] tabular-nums">
+                      <td className="py-3 px-3 text-[var(--text-secondary)] tabular-nums">
                         {u.imei || "-"}
                       </td>
-                      <td className="py-3 px-3 text-[#64748B] max-w-[200px] truncate">
+                      <td className="py-3 px-3 text-[var(--text-secondary)] max-w-[200px] truncate">
                         {u.condition_notes || "-"}
                       </td>
-                      <td className="py-3 px-3 text-right tabular-nums">
+                      <td className="py-3 px-3 text-right tabular-nums text-[var(--text-primary)]">
                         {formatRupiah(modal)}
                       </td>
-                      <td className="py-3 px-3 text-[#64748B] whitespace-nowrap">
+                      <td className="py-3 px-3 text-[var(--text-secondary)] whitespace-nowrap">
                         {u.sell_date ? formatTanggal(u.sell_date) : "-"}
                       </td>
-                      <td className="py-3 px-3 text-right tabular-nums font-medium">
+                      <td className="py-3 px-3 text-right tabular-nums font-medium text-[var(--text-primary)]">
                         {u.final_sell_price
                           ? formatRupiah(u.final_sell_price)
                           : "-"}
@@ -651,10 +651,10 @@ export default function StokPage() {
                       <td
                         className={`py-3 px-3 text-right tabular-nums font-bold ${
                           u.status === "LOST"
-                            ? "text-[#EF4444]"
+                            ? "text-[var(--color-loss)]"
                             : u.status === "SOLD"
-                            ? "text-[#10B981]"
-                            : "text-[#64748B]"
+                            ? "text-[var(--color-profit)]"
+                            : "text-[var(--text-secondary)]"
                         }`}
                       >
                         {u.status === "READY" ? "-" : formatRupiah(u.net_profit)}
@@ -663,10 +663,10 @@ export default function StokPage() {
                         <span
                           className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                             u.status === "READY"
-                              ? "bg-[#ECFDF5] text-[#047857]"
+                              ? "bg-[var(--color-profit-bg)] text-[var(--color-profit)]"
                               : u.status === "SOLD"
-                              ? "bg-[#0F172A] text-white"
-                              : "bg-[#FEF2F2] text-[#EF4444]"
+                              ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]"
+                              : "bg-[var(--color-loss-bg)] text-[var(--color-loss)]"
                           }`}
                         >
                           {u.status}
