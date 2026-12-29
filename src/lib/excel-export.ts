@@ -1,156 +1,198 @@
 import { CashFlow, PhoneUnit } from "@/types";
 import { CATEGORY_LABELS, formatTanggal } from "./formatters";
 
-export async function exportGadgetWinWorkbook(units: PhoneUnit[], cashFlows: CashFlow[]) {
+export async function exportGadgetWinWorkbook(
+  units: PhoneUnit[],
+  cashFlows: CashFlow[]
+) {
   const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
 
-  // Hitung ringkasan untuk Sheet 1: Dashboard
-  const readyUnits = units.filter((u) => u.status === "READY");
-  const soldUnits = units.filter((u) => u.status === "SOLD");
-  const lostUnits = units.filter((u) => u.status === "LOST");
-
-  const nilaiModalReady = readyUnits.reduce(
-    (sum, u) => sum + (u.buy_price || 0) + (u.repair_cost || 0),
-    0
+  const sortedUnits = [...units].sort((a, b) =>
+    a.unit_code.localeCompare(b.unit_code)
   );
-  const totalOmset = soldUnits.reduce((sum, u) => sum + (u.final_sell_price || 0), 0);
-  const labaKotor = soldUnits.reduce((sum, u) => sum + (u.net_profit || 0), 0);
-  const biayaOps = cashFlows
-    .filter((c) => c.type === "KELUAR" && c.category === "OPERASIONAL")
-    .reduce((sum, c) => sum + c.amount, 0);
-  const kerugianLost = lostUnits.reduce(
-    (sum, u) => sum + (u.buy_price || 0) + (u.repair_cost || 0),
-    0
+  const sortedKas = [...cashFlows].sort((a, b) =>
+    a.trx_code.localeCompare(b.trx_code)
   );
 
-  const totalMasuk = cashFlows
-    .filter((c) => c.type === "MASUK")
-    .reduce((sum, c) => sum + c.amount, 0);
-  const totalKeluar = cashFlows
-    .filter((c) => c.type === "KELUAR")
-    .reduce((sum, c) => sum + c.amount, 0);
-  const saldoKas = totalMasuk - totalKeluar;
+  const stokStartRow = 8;
+  const stokLastRow = Math.max(500, stokStartRow + sortedUnits.length + 20);
+  const kasStartRow = 6;
+  const kasLastRow = Math.max(500, kasStartRow + sortedKas.length + 20);
 
-  const dashboardRows = [
+  // =====================================================
+  // SHEET 1: Dashboard (Rumus Dinamis s/d lastRow, Tanpa Double-Counting Modal Awal)
+  // =====================================================
+  const dashboardRows: unknown[][] = [
     ["GADGETWIN — LAPORAN KEUANGAN & STOK HP BEKAS"],
     [`Diekspor pada: ${new Date().toLocaleString("id-ID")}`],
     [],
     ["RINGKASAN EKSEKUTIF", "NILAI"],
-    ["Saldo Kas Saat Ini", saldoKas],
-    ["Total Kas Masuk", totalMasuk],
-    ["Total Kas Keluar", totalKeluar],
-    ["Jumlah Unit Ready", readyUnits.length],
-    ["Nilai Modal Stok Ready", nilaiModalReady],
-    ["Jumlah Unit Terjual", soldUnits.length],
-    ["Total Omset Penjualan", totalOmset],
-    ["Laba Operasional Normal (Laba Kotor - Ops)", labaKotor - biayaOps],
-    ["Kerugian Unit Hilang/Rusak (LOST)", -kerugianLost],
-    ["Laba Bersih Aktual", labaKotor - biayaOps - kerugianLost],
+    ["Saldo Kas Saat Ini (Masuk - Keluar)", { f: "B13-B14" }],
+    ["Total Stok Ready (Unit)", { f: `'Stok & Penjualan'!I3` }],
+    ["Nilai Modal Stok Ready (Rp)", { f: `'Stok & Penjualan'!I4` }],
+    ["Unit Terjual Valid (Harga Jual > 0)", { f: `COUNTIFS('Stok & Penjualan'!J${stokStartRow}:J${stokLastRow},"Terjual",'Stok & Penjualan'!H${stokStartRow}:H${stokLastRow},">0")` }],
+    ["Omzet Penjualan Valid (Rp)", { f: `SUMIFS('Stok & Penjualan'!H${stokStartRow}:H${stokLastRow},'Stok & Penjualan'!J${stokStartRow}:J${stokLastRow},"Terjual",'Stok & Penjualan'!H${stokStartRow}:H${stokLastRow},">0")` }],
+    ["Laba Kotor Terrealisasi (Rp)", { f: `'Stok & Penjualan'!I5` }],
+    ["Laba Bersih Operasional (Laba Kotor - Biaya Ops)", { f: "B10-B17" }],
+    [],
+    ["Total Kas Masuk (Termasuk Modal Awal)", { f: `SUMIF('Buku Kas'!C${kasStartRow}:C${kasLastRow},"Masuk",'Buku Kas'!E${kasStartRow}:E${kasLastRow})` }],
+    ["Total Kas Keluar", { f: `SUMIF('Buku Kas'!C${kasStartRow}:C${kasLastRow},"Keluar",'Buku Kas'!E${kasStartRow}:E${kasLastRow})` }],
+    ["Utang Modal", { f: `SUMIFS('Buku Kas'!E${kasStartRow}:E${kasLastRow},'Buku Kas'!G${kasStartRow}:G${kasLastRow},"Utang Modal")` }],
+    ["Pembayaran Utang", { f: `SUMIFS('Buku Kas'!E${kasStartRow}:E${kasLastRow},'Buku Kas'!G${kasStartRow}:G${kasLastRow},"Pembayaran Utang")` }],
+    ["Biaya Operasional", { f: `SUMIFS('Buku Kas'!E${kasStartRow}:E${kasLastRow},'Buku Kas'!G${kasStartRow}:G${kasLastRow},"Biaya Operasional")` }],
+    ["Aset Operasional", { f: `SUMIFS('Buku Kas'!E${kasStartRow}:E${kasLastRow},'Buku Kas'!G${kasStartRow}:G${kasLastRow},"Aset Operasional")` }],
+    ["Prive / Pribadi", { f: `SUMIFS('Buku Kas'!E${kasStartRow}:E${kasLastRow},'Buku Kas'!G${kasStartRow}:G${kasLastRow},"Prive / Pribadi")` }],
   ];
   const wsDashboard = XLSX.utils.aoa_to_sheet(dashboardRows);
-  wsDashboard["!cols"] = [{ wch: 44 }, { wch: 20 }];
+  wsDashboard["!cols"] = [{ wch: 48 }, { wch: 22 }];
   XLSX.utils.book_append_sheet(wb, wsDashboard, "Dashboard");
 
-  // Sheet 2: Stok & Penjualan
-  const stokHeader = [
-    "Kode ID",
-    "Tanggal Beli",
-    "Merk / Tipe HP",
-    "Kategori",
-    "IMEI / SN",
-    "Catatan / Kondisi",
-    "Harga Modal (Rp)",
-    "Biaya Servis (Rp)",
-    "Tanggal Jual",
-    "Harga Jual (Rp)",
-    "Laba Bersih (Rp)",
-    "Status Stok",
+  // =====================================================
+  // SHEET 2: Stok & Penjualan (Baris 8+, Kolom A:K)
+  // =====================================================
+  const stokAoA: unknown[][] = [
+    ["INVENTARIS & LAPORAN PENJUALAN HP BEKAS"],
+    [],
+    [
+      "", "", "", "", "", "", "",
+      "Total Stok Ready (Unit):",
+      { f: `COUNTIF(J${stokStartRow}:J${stokLastRow},"Ready")` },
+      "", "",
+    ],
+    [
+      "", "", "", "", "", "", "",
+      "Total Nilai Modal Stok Ready:",
+      { f: `SUMIF(J${stokStartRow}:J${stokLastRow},"Ready",F${stokStartRow}:F${stokLastRow})` },
+      "", "",
+    ],
+    [
+      "", "", "", "", "", "", "",
+      "Total Laba Kotor Terrealisasi:",
+      { f: `SUMIFS(I${stokStartRow}:I${stokLastRow},J${stokStartRow}:J${stokLastRow},"Terjual",H${stokStartRow}:H${stokLastRow},">0")` },
+      "", "",
+    ],
+    [],
+    [
+      "Kode ID",
+      "Tanggal Beli",
+      "Merk / Tipe HP",
+      "IMEI / SN",
+      "Kondisi / Catatan",
+      "Harga Modal (Rp)",
+      "Tanggal Jual",
+      "Harga Jual (Rp)",
+      "Laba Kotor Unit (Rp)",
+      "Status Stok",
+      "Catatan Audit",
+    ],
   ];
-  const sortedUnits = [...units].sort((a, b) =>
-    a.unit_code.localeCompare(b.unit_code)
-  );
-  const stokRows = sortedUnits.map((u) => {
+
+  sortedUnits.forEach((u, idx) => {
+    const r = stokStartRow + idx;
     const modal = (u.buy_price || 0) + (u.repair_cost || 0);
     const statusLabel =
       u.status === "READY"
         ? "Ready"
         : u.status === "SOLD"
         ? "Terjual"
-        : `Hilang/Rusak (${u.loss_reason || "LOST"})`;
-    const laba =
-      u.status === "SOLD"
-        ? (u.final_sell_price || 0) - modal
+        : "Hilang/Rusak";
+    const sellPriceVal =
+      u.status === "SOLD" && typeof u.final_sell_price === "number"
+        ? u.final_sell_price
+        : "";
+    const auditNote =
+      u.audit_note ||
+      (u.needsAudit
+        ? "Perlu verifikasi harga jual"
         : u.status === "LOST"
-        ? -modal
-        : 0;
-    return [
+        ? u.loss_reason || "LOST"
+        : "");
+
+    stokAoA.push([
       u.unit_code,
       formatTanggal(u.buy_date),
       `${u.brand_model}${u.storage ? ` ${u.storage}` : ""}`,
-      u.category.toUpperCase(),
-      u.imei || "-",
-      u.condition_notes || "-",
-      u.buy_price || 0,
-      u.repair_cost || 0,
-      u.sell_date ? formatTanggal(u.sell_date) : "-",
-      u.final_sell_price || 0,
-      laba,
+      u.imei || "",
+      u.condition_notes || "",
+      modal,
+      u.sell_date ? formatTanggal(u.sell_date) : "",
+      sellPriceVal,
+      // Kecualikan Harga Jual = 0 / kosong dari laba realisasi
+      { f: `IF(AND(H${r}<>"",H${r}>0),H${r}-F${r},"")` },
       statusLabel,
-    ];
+      auditNote,
+    ]);
   });
-  const wsStok = XLSX.utils.aoa_to_sheet([stokHeader, ...stokRows]);
+
+  const wsStok = XLSX.utils.aoa_to_sheet(stokAoA);
   wsStok["!cols"] = [
     { wch: 10 },
     { wch: 14 },
     { wch: 28 },
-    { wch: 10 },
     { wch: 18 },
     { wch: 28 },
-    { wch: 16 },
-    { wch: 16 },
-    { wch: 14 },
-    { wch: 16 },
-    { wch: 16 },
     { wch: 18 },
+    { wch: 14 },
+    { wch: 18 },
+    { wch: 20 },
+    { wch: 14 },
+    { wch: 32 },
   ];
   XLSX.utils.book_append_sheet(wb, wsStok, "Stok & Penjualan");
 
-  // Sheet 3: Buku Kas
-  const kasHeader = [
-    "No Transaksi",
-    "Tanggal",
-    "Jenis Transaksi",
-    "Kategori",
-    "Keterangan / Detail",
-    "Jumlah Nominal (Rp)",
-    "Saldo Kas (Rp)",
+  // =====================================================
+  // SHEET 3: Buku Kas (Baris 6+, Kolom A:H, TRIM(LOWER) Saldo Berjalan)
+  // =====================================================
+  const kasAoA: unknown[][] = [
+    ["CATATAN TRANSAKSI MUTASI KAS"],
+    [],
+    [],
+    [],
+    [
+      "No Transaksi",
+      "Tanggal",
+      "Jenis Transaksi",
+      "Keterangan / Detail",
+      "Jumlah Nominal (Rp)",
+      "Saldo Kas (Rp)",
+      "Kategori Arus Kas",
+      "Kode Unit",
+    ],
   ];
-  const sortedKas = [...cashFlows].sort((a, b) =>
-    a.trx_code.localeCompare(b.trx_code)
-  );
-  let running = 0;
-  const kasRows = sortedKas.map((c) => {
-    running += c.type === "MASUK" ? c.amount : -c.amount;
-    return [
+
+  sortedKas.forEach((c, idx) => {
+    const r = kasStartRow + idx;
+    // Tanpa trailing space!
+    const cleanJenis = c.type === "MASUK" ? "Masuk" : "Keluar";
+    const kategoriLabel = c.kategori || CATEGORY_LABELS[c.category] || c.category;
+    const saldoFormula =
+      idx === 0
+        ? `IF(E${r}="","",IF(TRIM(LOWER(C${r}))="masuk",E${r},-E${r}))`
+        : `IF(E${r}="","",F${r - 1}+IF(TRIM(LOWER(C${r}))="masuk",E${r},-E${r}))`;
+
+    kasAoA.push([
       c.trx_code,
       formatTanggal(c.date),
-      c.type,
-      CATEGORY_LABELS[c.category] || c.category,
+      cleanJenis,
       c.description,
       c.amount,
-      running,
-    ];
+      { f: saldoFormula },
+      kategoriLabel,
+      c.unit_code || "",
+    ]);
   });
-  const wsKas = XLSX.utils.aoa_to_sheet([kasHeader, ...kasRows]);
+
+  const wsKas = XLSX.utils.aoa_to_sheet(kasAoA);
   wsKas["!cols"] = [
     { wch: 14 },
     { wch: 14 },
     { wch: 16 },
-    { wch: 18 },
-    { wch: 42 },
-    { wch: 18 },
-    { wch: 18 },
+    { wch: 44 },
+    { wch: 20 },
+    { wch: 20 },
+    { wch: 22 },
+    { wch: 12 },
   ];
   XLSX.utils.book_append_sheet(wb, wsKas, "Buku Kas");
 

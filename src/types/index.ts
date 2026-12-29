@@ -33,9 +33,11 @@ export interface PhoneUnit {
   target_price?: number;
   sell_date?: string; // ISO YYYY-MM-DD
   final_sell_price?: number;
-  net_profit?: number;
+  net_profit?: number | null;
   status: UnitStatus;
   loss_reason?: string;
+  needsAudit?: boolean;
+  audit_note?: string;
   images: string[];
   framed_image_url?: string;
   specs_ios?: SpecsIOS;
@@ -66,6 +68,7 @@ export interface CashFlow {
   date: string; // ISO YYYY-MM-DD
   type: CashFlowType;
   category: CashFlowCategory;
+  kategori?: string;
   description: string;
   amount: number;
   unit_code?: string;

@@ -30,7 +30,7 @@ import {
   PhoneUnit,
   StoreSettings,
 } from "@/types";
-import { generateNextCode, todayISO } from "@/lib/formatters";
+import { CATEGORY_LABELS, generateNextCode, todayISO } from "@/lib/formatters";
 import { DEMO_CASH_FLOWS, DEMO_UNITS } from "@/lib/demo-data";
 
 interface GadgetWinContextValue {
@@ -194,6 +194,7 @@ export function GadgetWinProvider({ children }: { children: React.ReactNode }) {
       date: params.date || todayISO(),
       type: params.type,
       category: params.category,
+      kategori: CATEGORY_LABELS[params.category] || params.category,
       description: params.description,
       amount: params.amount,
       ...(params.unit_code ? { unit_code: params.unit_code } : {}),
@@ -276,6 +277,8 @@ export function GadgetWinProvider({ children }: { children: React.ReactNode }) {
       net_profit: netProfit,
       buyer_channel: buyerChannel,
       transaction_method: transactionMethod,
+      needsAudit: false,
+      audit_note: "",
     };
 
     await updateUnit(unit.unit_code, updates);

@@ -162,7 +162,7 @@ export default function DashboardPage() {
       return d.getFullYear() === selectedYear && d.getMonth() === selectedMonth;
     };
 
-    // Saldo Kas: seluruh cash_flows MASUK - KELUAR (tanpa hitung ganda Modal Awal)
+    // Saldo Kas: murni SUM(MASUK) - SUM(KELUAR) tanpa double-counting Modal Awal
     const totalMasukAll = cashFlows
       .filter((c) => c.type === "MASUK")
       .reduce((s, c) => s + c.amount, 0);
@@ -179,6 +179,10 @@ export default function DashboardPage() {
       .reduce((s, c) => s + c.amount, 0);
     const sisaUtang = Math.max(0, totalUtang - totalBayarUtang);
 
+    const totalAsetOps = cashFlows
+      .filter((c) => c.category === "ASET" && c.type === "KELUAR")
+      .reduce((s, c) => s + c.amount, 0);
+
     const totalPrive = cashFlows
       .filter((c) => c.category === "PRIVE" && c.type === "KELUAR")
       .reduce((s, c) => s + c.amount, 0);
@@ -191,8 +195,17 @@ export default function DashboardPage() {
       0
     );
 
+    // Pisahkan unit Terjual valid (Harga Jual > 0) vs unit Terjual perlu audit (Harga Jual = 0)
+    const isValidSale = (u: (typeof units)[number]) =>
+      u.status === "SOLD" && (u.final_sell_price || 0) > 0 && !u.needsAudit;
+    const isAuditSale = (u: (typeof units)[number]) =>
+      u.status === "SOLD" && (Boolean(u.needsAudit) || !(u.final_sell_price && u.final_sell_price > 0));
+
     const soldFiltered = units.filter(
-      (u) => u.status === "SOLD" && filterByDate(u.sell_date || u.buy_date)
+      (u) => isValidSale(u) && filterByDate(u.sell_date || u.buy_date)
+    );
+    const auditUnits = units.filter(
+      (u) => isAuditSale(u) && filterByDate(u.sell_date || u.buy_date)
     );
     const lostFiltered = units.filter(
       (u) => u.status === "LOST" && filterByDate(u.sell_date || u.buy_date)
@@ -202,7 +215,14 @@ export default function DashboardPage() {
       (s, u) => s + (u.final_sell_price || 0),
       0
     );
-    const labaKotor = soldFiltered.reduce((s, u) => s + (u.net_profit || 0), 0);
+    const labaKotor = soldFiltered.reduce((s, u) => {
+      const modal = (u.buy_price || 0) + (u.repair_cost || 0);
+      const profit =
+        typeof u.net_profit === "number"
+          ? u.net_profit
+          : (u.final_sell_price || 0) - modal;
+      return s + profit;
+    }, 0);
     const marginPct =
       totalOmset > 0 ? ((labaKotor / totalOmset) * 100).toFixed(1) : "0.0";
 
@@ -223,44 +243,83 @@ export default function DashboardPage() {
     const labaOperasionalNormal = labaKotor - biayaOps;
     const labaBersihAktual = labaOperasionalNormal - kerugianLost;
 
+    // Deteksi otomatis selisih harga beli sheet stok vs Buku Kas (misal HP-023 Rp50.000)
+    const kasBeliByUnit = new Map<string, number>();
+    for (const c of cashFlows) {
+      if (c.category === "BELI_STOK" && c.type === "KELUAR" && c.unit_code) {
+        kasBeliByUnit.set(
+          c.unit_code,
+          (kasBeliByUnit.get(c.unit_code) || 0) + c.amount
+        );
+      }
+    }
+    const modalDiffNotes: string[] = [];
+    for (const u of units) {
+      const kasAmt = kasBeliByUnit.get(u.unit_code);
+      const stokAmt = (u.buy_price || 0) + (u.repair_cost || 0);
+      if (kasAmt !== undefined && kasAmt !== stokAmt) {
+        modalDiffNotes.push(
+          `${u.unit_code} selisih ${formatRupiah(Math.abs(kasAmt - stokAmt))} vs Buku Kas`
+        );
+      }
+    }
+
     return {
       saldoKas,
       totalMasukAll,
       totalKeluarAll,
+      totalUtang,
+      totalBayarUtang,
       sisaUtang,
+      totalAsetOps,
       totalPrive,
+      biayaOps,
       readyCount: readyUnits.length,
       readyIos,
       readyAndroid,
       nilaiModalReady,
       soldCount: soldFiltered.length,
+      auditUnits,
       lostCount: lostFiltered.length,
       totalOmset,
+      labaKotor,
       marginPct,
       labaOperasionalNormal,
       kerugianLost,
       labaBersihAktual,
+      modalDiffNotes,
     };
   }, [units, cashFlows, periodMode, selectedMonth, selectedYear]);
 
   const monthlyChartData = useMemo(() => {
     return MONTHS.map((label, idx) => {
       const monthSold = units.filter((u) => {
-        if (u.status !== "SOLD") return false;
+        if (u.status !== "SOLD" || u.needsAudit || !(u.final_sell_price && u.final_sell_price > 0)) {
+          return false;
+        }
         const d = new Date(u.sell_date || u.buy_date);
         return d.getFullYear() === selectedYear && d.getMonth() === idx;
       });
       return {
         bulan: label,
         omset: monthSold.reduce((s, u) => s + (u.final_sell_price || 0), 0),
-        laba: monthSold.reduce((s, u) => s + (u.net_profit || 0), 0),
+        laba: monthSold.reduce(
+          (s, u) =>
+            s +
+            (typeof u.net_profit === "number"
+              ? u.net_profit
+              : (u.final_sell_price || 0) - ((u.buy_price || 0) + (u.repair_cost || 0))),
+          0
+        ),
       };
     });
   }, [units, selectedYear]);
 
-  // Data per Kelas Modal (dipakai untuk Donut & ROI)
+  // Data per Kelas Modal (hanya unit Terjual valid > 0)
   const tierBreakdown = useMemo(() => {
-    const sold = units.filter((u) => u.status === "SOLD");
+    const sold = units.filter(
+      (u) => u.status === "SOLD" && !u.needsAudit && (u.final_sell_price || 0) > 0
+    );
     const tiers = [
       { name: "≤ Rp 5 Jt", min: 0, max: 5_000_000 },
       { name: "Rp 5–8 Jt", min: 5_000_001, max: 8_000_000 },
@@ -275,7 +334,14 @@ export default function DashboardPage() {
         (s, u) => s + (u.buy_price || 0) + (u.repair_cost || 0),
         0
       );
-      const laba = list.reduce((s, u) => s + (u.net_profit || 0), 0);
+      const laba = list.reduce(
+        (s, u) =>
+          s +
+          (typeof u.net_profit === "number"
+            ? u.net_profit
+            : (u.final_sell_price || 0) - ((u.buy_price || 0) + (u.repair_cost || 0))),
+        0
+      );
       const roi = modal > 0 ? Number(((laba / modal) * 100).toFixed(1)) : 0;
       return { name: t.name, laba, roi, count: list.length };
     });
@@ -306,13 +372,22 @@ export default function DashboardPage() {
 
   const roiData = useMemo(() => {
     if (roiView === "tier") return tierBreakdown;
-    const sold = units.filter((u) => u.status === "SOLD");
+    const sold = units.filter(
+      (u) => u.status === "SOLD" && !u.needsAudit && (u.final_sell_price || 0) > 0
+    );
     const summarize = (name: string, list: typeof sold) => {
       const modal = list.reduce(
         (s, u) => s + (u.buy_price || 0) + (u.repair_cost || 0),
         0
       );
-      const laba = list.reduce((s, u) => s + (u.net_profit || 0), 0);
+      const laba = list.reduce(
+        (s, u) =>
+          s +
+          (typeof u.net_profit === "number"
+            ? u.net_profit
+            : (u.final_sell_price || 0) - ((u.buy_price || 0) + (u.repair_cost || 0))),
+        0
+      );
       const roi = modal > 0 ? Number(((laba / modal) * 100).toFixed(1)) : 0;
       return { name, laba, roi, count: list.length };
     };
@@ -500,6 +575,11 @@ export default function DashboardPage() {
                     {metrics.readyCount} Unit
                   </span>{" "}
                   • {metrics.readyIos} iOS, {metrics.readyAndroid} And
+                  {metrics.modalDiffNotes.length > 0 && (
+                    <div className="text-[10px] text-[var(--color-debt)] mt-0.5 truncate" title={metrics.modalDiffNotes.join("; ")}>
+                      Catatan: {metrics.modalDiffNotes[0]}
+                    </div>
+                  )}
                 </div>
               </motion.div>
 
@@ -551,14 +631,14 @@ export default function DashboardPage() {
                   duration={0.95}
                   className="block font-heading font-bold text-[clamp(1.05rem,4.2vw,1.5rem)] lg:text-2xl text-[var(--color-profit)] tracking-tight leading-tight"
                 />
-                {metrics.lostCount > 0 ? (
-                  <div className="mt-3 text-[11px] font-medium text-[var(--color-loss)] tabular-nums">
+                <div className="mt-3 text-[11px] text-[var(--text-secondary)] tabular-nums">
+                  Laba Kotor {formatShortRupiah(metrics.labaKotor)} − Ops{" "}
+                  {formatShortRupiah(metrics.biayaOps)}
+                </div>
+                {metrics.lostCount > 0 && (
+                  <div className="mt-1 text-[11px] font-medium text-[var(--color-loss)] tabular-nums">
                     Aktual: {formatRupiah(metrics.labaBersihAktual)} (
                     {metrics.lostCount} Hilang)
-                  </div>
-                ) : (
-                  <div className="mt-3 text-[11px] sm:text-xs text-[var(--text-secondary)]">
-                    Setelah biaya operasional
                   </div>
                 )}
               </motion.div>
@@ -867,7 +947,7 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="divide-y divide-[var(--border-subtle)] text-xs sm:text-sm">
-                    <div className="py-2.5 flex justify-between gap-2">
+                    <div className="py-2 flex justify-between gap-2">
                       <span className="text-[var(--text-secondary)]">
                         Total Kas Masuk
                       </span>
@@ -875,7 +955,7 @@ export default function DashboardPage() {
                         {formatRupiah(metrics.totalMasukAll)}
                       </span>
                     </div>
-                    <div className="py-2.5 flex justify-between gap-2">
+                    <div className="py-2 flex justify-between gap-2">
                       <span className="text-[var(--text-secondary)]">
                         Total Kas Keluar
                       </span>
@@ -883,25 +963,49 @@ export default function DashboardPage() {
                         - {formatRupiah(metrics.totalKeluarAll)}
                       </span>
                     </div>
-                    <div className="py-2.5 flex justify-between gap-2">
+                    <div className="py-2 flex justify-between gap-2">
                       <span className="font-semibold text-[var(--text-primary)]">
-                        Saldo Kas Akhir
+                        Saldo Kas Saat Ini
                       </span>
                       <span className="font-bold text-[var(--text-primary)] tabular-nums">
                         {formatRupiah(metrics.saldoKas)}
                       </span>
                     </div>
-                    <div className="py-2.5 flex justify-between gap-2">
+                    <div className="py-2 flex justify-between gap-2">
                       <span className="text-[var(--text-secondary)]">
-                        Utang Modal Aktif
+                        Utang Modal
                       </span>
                       <span className="font-semibold text-[var(--color-debt)] tabular-nums">
-                        {formatRupiah(metrics.sisaUtang)}
+                        {formatRupiah(metrics.totalUtang)}
                       </span>
                     </div>
-                    <div className="py-2.5 flex justify-between gap-2">
+                    <div className="py-2 flex justify-between gap-2">
                       <span className="text-[var(--text-secondary)]">
-                        Total Prive (Pribadi)
+                        Pembayaran Utang
+                      </span>
+                      <span className="font-semibold text-[var(--text-secondary)] tabular-nums">
+                        {formatRupiah(metrics.totalBayarUtang)}
+                      </span>
+                    </div>
+                    <div className="py-2 flex justify-between gap-2">
+                      <span className="text-[var(--text-secondary)]">
+                        Biaya Operasional
+                      </span>
+                      <span className="font-semibold text-[var(--text-secondary)] tabular-nums">
+                        {formatRupiah(metrics.biayaOps)}
+                      </span>
+                    </div>
+                    <div className="py-2 flex justify-between gap-2">
+                      <span className="text-[var(--text-secondary)]">
+                        Aset Operasional
+                      </span>
+                      <span className="font-semibold text-[var(--text-secondary)] tabular-nums">
+                        {formatRupiah(metrics.totalAsetOps)}
+                      </span>
+                    </div>
+                    <div className="py-2 flex justify-between gap-2">
+                      <span className="text-[var(--text-secondary)]">
+                        Prive / Pribadi
                       </span>
                       <span className="font-semibold text-[var(--text-secondary)] tabular-nums">
                         {formatRupiah(metrics.totalPrive)}
@@ -909,8 +1013,18 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
+                  {metrics.auditUnits.length > 0 && (
+                    <div className="mt-3 p-3 rounded-[var(--radius-inner)] bg-[var(--color-debt-bg)] border border-[var(--color-debt-border)] flex items-center justify-between gap-2 text-xs text-[var(--color-debt)]">
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        Perlu audit ({metrics.auditUnits.map((u) => u.unit_code).join(", ")})
+                      </span>
+                      <span className="font-semibold shrink-0">Harga Jual Rp 0</span>
+                    </div>
+                  )}
+
                   {metrics.lostCount > 0 && (
-                    <div className="mt-3.5 p-3 rounded-[var(--radius-inner)] bg-[var(--color-loss-bg)] border border-[var(--color-loss-border)] flex items-center justify-between text-xs text-[var(--color-loss)]">
+                    <div className="mt-3 p-3 rounded-[var(--radius-inner)] bg-[var(--color-loss-bg)] border border-[var(--color-loss-border)] flex items-center justify-between text-xs text-[var(--color-loss)]">
                       <span className="flex items-center gap-1.5 font-medium">
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         {metrics.lostCount} unit hilang/rusak
@@ -946,6 +1060,9 @@ export default function DashboardPage() {
                       {recentEvents.map((u, i) => {
                         const modal = (u.buy_price || 0) + (u.repair_cost || 0);
                         const isLost = u.status === "LOST";
+                        const isAudit =
+                          u.status === "SOLD" &&
+                          (Boolean(u.needsAudit) || !(u.final_sell_price && u.final_sell_price > 0));
                         return (
                           <motion.div
                             key={u.unit_code}
@@ -955,6 +1072,8 @@ export default function DashboardPage() {
                             className={`p-3 rounded-[var(--radius-inner)] border transition-colors flex items-center justify-between gap-3 ${
                               isLost
                                 ? "bg-[var(--color-loss-bg)] border-[var(--color-loss-border)]"
+                                : isAudit
+                                ? "bg-[var(--color-debt-bg)] border-[var(--color-debt-border)]"
                                 : "bg-[var(--bg-subtle)]/60 border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]"
                             }`}
                           >
@@ -975,23 +1094,32 @@ export default function DashboardPage() {
                                     HILANG
                                   </span>
                                 )}
+                                {isAudit && (
+                                  <span className="px-1.5 py-0.5 rounded bg-[var(--color-debt-bg)] text-[var(--color-debt)] font-semibold text-[10px]">
+                                    PERLU AUDIT
+                                  </span>
+                                )}
                               </div>
                             </div>
 
                             <div className="text-right shrink-0 tabular-nums">
                               <div
                                 className={`font-bold text-xs sm:text-sm ${
-                                  isLost || (u.net_profit || 0) < 0
+                                  isLost || (typeof u.net_profit === "number" && u.net_profit < 0)
                                     ? "text-[var(--color-loss)]"
+                                    : isAudit
+                                    ? "text-[var(--color-debt)]"
                                     : "text-[var(--color-profit)]"
                                 }`}
                               >
                                 {isLost
                                   ? `-${formatRupiah(modal)}`
+                                  : isAudit
+                                  ? "Perlu Cek"
                                   : `+${formatRupiah(u.net_profit)}`}
                               </div>
                               <div className="text-[11px] text-[var(--text-secondary)]">
-                                {isLost
+                                {isLost || isAudit
                                   ? `Modal ${formatShortRupiah(modal)}`
                                   : formatRupiah(u.final_sell_price)}
                               </div>

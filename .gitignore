@@ -29,6 +29,7 @@ yarn-error.log*
 
 # env files
 .env*
+.env.local
 !.env.example
 
 # typescript
@@ -39,8 +40,16 @@ next-env.d.ts
 /Stich-export/
 /stitch-export/
 
-# Firebase Admin & seed data rahasia
+# Firebase Admin, backup lokal & seed data rahasia
 serviceAccountKey.json
 /seed-data/
+/backups/
+*.backup.json
 
-/scripts/
+scripts/seed-excel.ts
+*-firebase-adminsdk-*.json
+*.xlsx
+*.xls
+seed-excel.ts
+.vercel
+Thumbs.db

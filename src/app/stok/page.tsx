@@ -356,6 +356,9 @@ export default function StokPage() {
             const isReady = unit.status === "READY";
             const isSold = unit.status === "SOLD";
             const isLost = unit.status === "LOST";
+            const isAudit =
+              isSold &&
+              (Boolean(unit.needsAudit) || !(unit.final_sell_price && unit.final_sell_price > 0));
 
             return (
               <SwipeableUnitCard
@@ -464,7 +467,9 @@ export default function StokPage() {
 
                     <div>
                       <div className="font-heading font-bold text-lg text-[var(--text-primary)] tabular-nums">
-                        {isSold
+                        {isAudit
+                          ? "Harga Jual Rp 0 (Audit)"
+                          : isSold
                           ? formatRupiah(unit.final_sell_price)
                           : isLost
                           ? `-${formatRupiah(modalTotal)}`
@@ -500,7 +505,13 @@ export default function StokPage() {
                         </span>
                       )}
 
-                      {isSold && (
+                      {isAudit && (
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[var(--color-debt-bg)] text-[var(--color-debt)]">
+                          Perlu Audit (Harga Jual 0)
+                        </span>
+                      )}
+
+                      {isSold && !isAudit && (
                         <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[var(--color-profit-bg)] text-[var(--color-profit)] tabular-nums">
                           Laba +{formatRupiah(unit.net_profit)}
                         </span>
@@ -652,24 +663,30 @@ export default function StokPage() {
                         className={`py-3 px-3 text-right tabular-nums font-bold ${
                           u.status === "LOST"
                             ? "text-[var(--color-loss)]"
-                            : u.status === "SOLD"
+                            : u.status === "SOLD" && !u.needsAudit && (u.final_sell_price || 0) > 0
                             ? "text-[var(--color-profit)]"
+                            : u.needsAudit
+                            ? "text-[var(--color-debt)]"
                             : "text-[var(--text-secondary)]"
                         }`}
                       >
-                        {u.status === "READY" ? "-" : formatRupiah(u.net_profit)}
+                        {u.status === "READY" || u.needsAudit || u.net_profit === null
+                          ? "-"
+                          : formatRupiah(u.net_profit)}
                       </td>
                       <td className="py-3 px-3">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                             u.status === "READY"
                               ? "bg-[var(--color-profit-bg)] text-[var(--color-profit)]"
+                              : u.needsAudit
+                              ? "bg-[var(--color-debt-bg)] text-[var(--color-debt)]"
                               : u.status === "SOLD"
                               ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]"
                               : "bg-[var(--color-loss-bg)] text-[var(--color-loss)]"
                           }`}
                         >
-                          {u.status}
+                          {u.needsAudit ? "AUDIT" : u.status}
                         </span>
                       </td>
                     </tr>

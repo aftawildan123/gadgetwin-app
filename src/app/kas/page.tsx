@@ -44,12 +44,26 @@ export default function BukuKasPage() {
     const bayarUtang = cashFlows
       .filter((c) => c.category === "BAYAR_UTANG" && c.type === "KELUAR")
       .reduce((s, c) => s + c.amount, 0);
+    const biayaOps = cashFlows
+      .filter((c) => c.category === "OPERASIONAL" && c.type === "KELUAR")
+      .reduce((s, c) => s + c.amount, 0);
+    const asetOps = cashFlows
+      .filter((c) => c.category === "ASET" && c.type === "KELUAR")
+      .reduce((s, c) => s + c.amount, 0);
+    const prive = cashFlows
+      .filter((c) => c.category === "PRIVE" && c.type === "KELUAR")
+      .reduce((s, c) => s + c.amount, 0);
 
     return {
       saldo: totalMasuk - totalKeluar,
       totalMasuk,
       totalKeluar,
+      utang,
+      bayarUtang,
       utangAktif: Math.max(0, utang - bayarUtang),
+      biayaOps,
+      asetOps,
+      prive,
     };
   }, [cashFlows]);
 
@@ -197,6 +211,36 @@ export default function BukuKasPage() {
               {summary.utangAktif > 0 ? "Belum Lunas" : "Lunas"}
             </span>
           </motion.div>
+        </div>
+      )}
+
+      {/* Breakdown Arus Non-Penjualan (Terpisah dari Beban Penjualan) */}
+      {!dataLoading && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div className="gw-card px-4 py-3 flex items-center justify-between gap-2">
+            <span className="text-[var(--text-secondary)]">Biaya Operasional</span>
+            <span className="font-bold text-[var(--text-primary)] tabular-nums">
+              {formatRupiah(summary.biayaOps)}
+            </span>
+          </div>
+          <div className="gw-card px-4 py-3 flex items-center justify-between gap-2">
+            <span className="text-[var(--text-secondary)]">Aset Operasional</span>
+            <span className="font-bold text-[var(--text-primary)] tabular-nums">
+              {formatRupiah(summary.asetOps)}
+            </span>
+          </div>
+          <div className="gw-card px-4 py-3 flex items-center justify-between gap-2">
+            <span className="text-[var(--text-secondary)]">Pembayaran Utang</span>
+            <span className="font-bold text-[var(--text-primary)] tabular-nums">
+              {formatRupiah(summary.bayarUtang)}
+            </span>
+          </div>
+          <div className="gw-card px-4 py-3 flex items-center justify-between gap-2">
+            <span className="text-[var(--text-secondary)]">Prive / Pribadi</span>
+            <span className="font-bold text-[var(--text-primary)] tabular-nums">
+              {formatRupiah(summary.prive)}
+            </span>
+          </div>
         </div>
       )}
 
