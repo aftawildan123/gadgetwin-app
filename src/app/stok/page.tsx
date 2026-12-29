@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/Skeleton";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { SwipeableUnitCard } from "@/components/SwipeableUnitCard";
+import { PulseDot } from "@/components/ui/PulseDot";
 
 const tap = { scale: 0.96 };
 
@@ -411,14 +412,15 @@ export default function StokPage() {
 
                     {/* Badge Status */}
                     <span
-                      className={`absolute top-3 left-3 text-[11px] font-bold px-2.5 py-1 rounded-full ${
+                      className={`absolute top-3 left-3 text-[11px] font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 shadow-sm ${
                         isReady
-                          ? "bg-[#ECFDF5] text-[#047857]"
+                          ? "bg-[#ECFDF5]/95 backdrop-blur-sm text-[#047857]"
                           : isSold
                           ? "bg-[#0F172A] text-white"
                           : "bg-[#FEF2F2] text-[#EF4444]"
                       }`}
                     >
+                      {isReady && <PulseDot color="emerald" size="xs" />}
                       {isReady ? "READY" : isSold ? "SOLD OUT" : "HILANG (LOST)"}
                     </span>
 

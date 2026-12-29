@@ -30,6 +30,7 @@ import {
   Skeleton,
 } from "@/components/ui/Skeleton";
 import { PullToRefresh } from "@/components/PullToRefresh";
+import { PulseDot } from "@/components/ui/PulseDot";
 
 type PeriodMode = "all" | "month" | "year";
 type RoiViewMode = "tier" | "category";
@@ -260,10 +261,18 @@ export default function DashboardPage() {
       {/* Header & Filter Periode */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-heading font-bold text-2xl text-[#0F172A] tracking-tight">
-            Dashboard Penjualan & Kas
-          </h1>
-          <p className="text-sm text-[#64748B]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-heading font-bold text-2xl text-[#0F172A] tracking-tight">
+              Dashboard Penjualan & Kas
+            </h1>
+            {!dataLoading && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857]">
+                <PulseDot color="emerald" size="xs" />
+                {metrics.readyCount} Stok Ready
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-[#64748B] mt-0.5">
             Ringkasan performa stok, omset & arus kas GadgetWin
           </p>
         </div>
@@ -350,74 +359,110 @@ export default function DashboardPage() {
         </>
       ) : (
         <>
-          {/* 4 KPI Cards */}
+          {/* 4 KPI Cards (dipercantik + viewport count-up) */}
           <motion.div
             variants={container}
             initial="hidden"
-            animate="show"
+            whileInView="show"
+            viewport={{ once: true, amount: "some" }}
             className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
           >
-            <motion.div variants={item} whileHover={{ y: -2 }} className={`${cardCls} p-4 sm:p-5`}>
-              <div className="flex items-center justify-between mb-2">
+            <motion.div
+              variants={item}
+              whileHover={{ y: -3 }}
+              className={`${cardCls} relative overflow-hidden p-4 sm:p-5 bg-gradient-to-br from-white via-white to-[#F8FAFC] hover:shadow-[0_12px_28px_-12px_rgba(15,23,42,0.14)] transition-shadow`}
+            >
+              <div className="flex items-center justify-between mb-3 gap-2">
                 <span className="text-xs font-medium text-[#64748B]">Saldo Kas Saat Ini</span>
-                <Wallet className="w-4 h-4 text-[#64748B]" />
+                <span className="w-8 h-8 rounded-xl bg-[#F1F5F9] text-[#334155] flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4" />
+                </span>
               </div>
               <AnimatedNumber
                 value={metrics.saldoKas}
+                duration={0.8}
                 className="block font-heading font-bold text-lg sm:text-2xl text-[#0F172A]"
               />
-              <div className="mt-2">
-                <span className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FFFBEB] text-[#B45309] tabular-nums">
+              <div className="mt-2.5">
+                <span className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]/70 tabular-nums">
                   Utang Modal: {formatShortRupiah(metrics.sisaUtang)}
                 </span>
               </div>
             </motion.div>
 
-            <motion.div variants={item} whileHover={{ y: -2 }} className={`${cardCls} p-4 sm:p-5`}>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-[#64748B]">Nilai Modal Stok Ready</span>
-                <Smartphone className="w-4 h-4 text-[#64748B]" />
+            <motion.div
+              variants={item}
+              whileHover={{ y: -3 }}
+              className={`${cardCls} relative overflow-hidden p-4 sm:p-5 bg-gradient-to-br from-white via-white to-[#ECFDF5]/40 hover:shadow-[0_12px_28px_-12px_rgba(16,185,129,0.22)] transition-shadow`}
+            >
+              <div className="flex items-center justify-between mb-3 gap-2">
+                <span className="text-xs font-medium text-[#64748B] inline-flex items-center gap-1.5">
+                  <PulseDot color="emerald" size="xs" title="Stok aktif ready" />
+                  Modal Stok Ready
+                </span>
+                <span className="w-8 h-8 rounded-xl bg-[#ECFDF5] text-[#047857] flex items-center justify-center shrink-0">
+                  <Smartphone className="w-4 h-4" />
+                </span>
               </div>
               <AnimatedNumber
                 value={metrics.nilaiModalReady}
+                duration={0.85}
                 className="block font-heading font-bold text-lg sm:text-2xl text-[#0F172A]"
               />
-              <div className="mt-2 text-xs text-[#64748B]">
-                {metrics.readyCount} Unit • {metrics.readyIos} iOS, {metrics.readyAndroid} Android
+              <div className="mt-2.5 text-xs text-[#64748B] tabular-nums">
+                <span className="font-semibold text-[#047857]">{metrics.readyCount} Unit</span>{" "}
+                • {metrics.readyIos} iOS, {metrics.readyAndroid} Android
               </div>
             </motion.div>
 
-            <motion.div variants={item} whileHover={{ y: -2 }} className={`${cardCls} p-4 sm:p-5`}>
-              <div className="flex items-center justify-between mb-2 gap-1">
+            <motion.div
+              variants={item}
+              whileHover={{ y: -3 }}
+              className={`${cardCls} relative overflow-hidden p-4 sm:p-5 bg-gradient-to-br from-white via-white to-[#FEF3F2]/50 hover:shadow-[0_12px_28px_-12px_rgba(217,45,32,0.18)] transition-shadow`}
+            >
+              <div className="flex items-center justify-between mb-3 gap-2">
                 <span className="text-xs font-medium text-[#64748B]">Total Omset</span>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] tabular-nums">
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FEF3F2] text-[#D92D20] border border-[#FECACA]/70 tabular-nums">
                   Margin {metrics.marginPct}%
                 </span>
               </div>
               <AnimatedNumber
                 value={metrics.totalOmset}
+                duration={0.9}
                 className="block font-heading font-bold text-lg sm:text-2xl text-[#0F172A]"
               />
-              <div className="mt-2 text-xs text-[#64748B]">{metrics.soldCount} Unit Terjual</div>
+              <div className="mt-2.5 text-xs text-[#64748B]">
+                <AnimatedNumber
+                  value={metrics.soldCount}
+                  duration={0.65}
+                  format={(v) => `${Math.round(v)} Unit Terjual`}
+                  className="font-medium"
+                />
+              </div>
             </motion.div>
 
-            <motion.div variants={item} whileHover={{ y: -2 }} className={`${cardCls} p-4 sm:p-5`}>
-              <div className="flex items-center justify-between mb-2 gap-1">
+            <motion.div
+              variants={item}
+              whileHover={{ y: -3 }}
+              className={`${cardCls} relative overflow-hidden p-4 sm:p-5 bg-gradient-to-br from-white via-white to-[#ECFDF5]/60 hover:shadow-[0_12px_28px_-12px_rgba(16,185,129,0.22)] transition-shadow`}
+            >
+              <div className="flex items-center justify-between mb-3 gap-2">
                 <span className="text-xs font-medium text-[#64748B]">Laba Bersih</span>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857]">
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]/70">
                   Ops Normal
                 </span>
               </div>
               <AnimatedNumber
                 value={metrics.labaOperasionalNormal}
+                duration={0.95}
                 className="block font-heading font-bold text-lg sm:text-2xl text-[#10B981]"
               />
               {metrics.lostCount > 0 ? (
-                <div className="mt-2 text-[11px] font-medium text-[#EF4444] tabular-nums">
+                <div className="mt-2.5 text-[11px] font-medium text-[#EF4444] tabular-nums">
                   Aktual: {formatRupiah(metrics.labaBersihAktual)} ({metrics.lostCount} Hilang)
                 </div>
               ) : (
-                <div className="mt-2 text-xs text-[#64748B]">Setelah biaya operasional</div>
+                <div className="mt-2.5 text-xs text-[#64748B]">Setelah biaya operasional</div>
               )}
             </motion.div>
           </motion.div>
