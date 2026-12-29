@@ -12,8 +12,12 @@ import {
   Camera,
   Share2,
   Download,
+  Trash2,
+  Images,
+  Loader2,
 } from "lucide-react";
 import {
+  CashFlow,
   CashFlowCategory,
   CashFlowType,
   PhoneUnit,
@@ -22,6 +26,7 @@ import {
 import { formatRupiah, todayISO } from "@/lib/formatters";
 import { buildSoldOutCaption } from "@/lib/captions";
 import { fireSaleConfetti, haptic } from "@/lib/feedback";
+import { findRelatedCashFlows } from "@/lib/unit-relations";
 import { Sheet } from "@/components/ui/Sheet";
 import { Segmented } from "@/components/ui/Segmented";
 import { ProfitCard } from "@/components/ui/ProfitCard";
@@ -708,6 +713,518 @@ export function UploadConfirmModal({
         >
           Nanti Saja (Ke Daftar Stok)
         </motion.button>
+      </div>
+    </Sheet>
+  );
+}
+
+/* =========================================================
+   5. MODAL KONFIRMASI HAPUS STOK (ATOMIK + PROTEKSI STATUS)
+========================================================= */
+export function DeleteUnitModal({
+  unit,
+  cashFlows,
+  onClose,
+  onConfirm,
+  onDeleted,
+}: {
+  unit: PhoneUnit;
+  cashFlows: CashFlow[];
+  onClose: () => void;
+  onConfirm: (params: {
+    unit: PhoneUnit;
+    cashFlowIdsToDelete: string[];
+  }) => Promise<void>;
+  onDeleted?: () => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const close = () => {
+    if (deleting) return;
+    setOpen(false);
+  };
+
+  const relatedFlows = React.useMemo(
+    () => findRelatedCashFlows(unit.unit_code, cashFlows),
+    [unit.unit_code, cashFlows]
+  );
+
+  const keluarFlows = React.useMemo(
+    () => relatedFlows.filter((c) => c.type === "KELUAR"),
+    [relatedFlows]
+  );
+  const masukFlows = React.useMemo(
+    () => relatedFlows.filter((c) => c.type === "MASUK"),
+    [relatedFlows]
+  );
+
+  const isReady = unit.status === "READY";
+  const isSold = unit.status === "SOLD";
+  const hasReadyAnomaly =
+    isReady && (keluarFlows.length > 1 || masukFlows.length > 0);
+
+  // Default tercentang untuk unit READY yang memiliki transaksi pembelian (KELUAR)
+  const [deleteCash, setDeleteCash] = useState<boolean>(
+    isReady && keluarFlows.length > 0
+  );
+  const [confirmCode, setConfirmCode] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  const codeMatches =
+    !isSold ||
+    confirmCode.trim().toUpperCase() === unit.unit_code.trim().toUpperCase();
+
+  // Tentukan daftar ID transaksi kas yang akan dihapus atomik bersama unit
+  const selectedCashFlows = React.useMemo(() => {
+    if (!deleteCash) return [];
+    // Untuk READY normal (tanpa transaksi MASUK), hapus transaksi KELUAR pembelian;
+    // jika ada transaksi terkait lainnya pada SOLD/LOST/anomali saat user mencentang, hapus seluruh relatedFlows.
+    if (isReady && masukFlows.length === 0) {
+      return keluarFlows;
+    }
+    return relatedFlows;
+  }, [deleteCash, isReady, masukFlows.length, keluarFlows, relatedFlows]);
+
+  const handleDelete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (deleting || !codeMatches) return;
+
+    setDeleting(true);
+    try {
+      const cashIds = selectedCashFlows.map((c) => c.id || c.trx_code);
+      await onConfirm({ unit, cashFlowIdsToDelete: cashIds });
+      haptic();
+      toast.success(`Unit ${unit.unit_code} berhasil dihapus`, {
+        description:
+          cashIds.length > 0
+            ? `${cashIds.length} transaksi Buku Kas terkait ikut dibersihkan. Saldo Kas diperbarui.`
+            : "Dokumen unit dihapus tanpa mengubah Buku Kas.",
+      });
+      setOpen(false);
+      onDeleted?.();
+    } catch (err) {
+      toast.error("Gagal menghapus stok", {
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const modalTotal = (unit.buy_price || 0) + (unit.repair_cost || 0);
+
+  return (
+    <Sheet
+      open={open}
+      onClose={close}
+      onExited={onClose}
+      maxWidthClassName="sm:max-w-lg"
+    >
+      <SheetHeader
+        title={`Hapus Stok ${unit.unit_code}`}
+        subtitle={`${unit.brand_model} • Modal ${formatRupiah(modalTotal)}`}
+        icon={<Trash2 className="w-5 h-5 text-[var(--color-loss)] shrink-0" />}
+        onClose={close}
+      />
+
+      <form onSubmit={handleDelete} className="p-5 space-y-4">
+        {/* Peringatan berdasarkan Status Unit */}
+        {isSold ? (
+          <div className="p-3.5 rounded-xl bg-[var(--color-loss-bg)] border border-[var(--color-loss-border)] text-xs text-[var(--color-loss)] space-y-1">
+            <div className="font-bold flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              Unit Berstatus TERJUAL (Proteksi Ekstra)
+            </div>
+            <p className="leading-relaxed">
+              Unit ini sudah memiliki riwayat penjualan
+              {unit.final_sell_price
+                ? ` (${formatRupiah(unit.final_sell_price)})`
+                : ""}{" "}
+              dan memengaruhi laporan omzet/laba. Menghapusnya bersifat permanen
+              dan tidak dapat dibatalkan.
+            </p>
+          </div>
+        ) : hasReadyAnomaly ? (
+          <div className="p-3.5 rounded-xl bg-[var(--color-debt-bg)] border border-[var(--color-debt-border)] text-xs text-[var(--color-debt)] space-y-1">
+            <div className="font-bold flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              Periksa Mutasi Kas Sebelum Menghapus
+            </div>
+            <p className="leading-relaxed">
+              Ditemukan{" "}
+              <strong>
+                {keluarFlows.length} transaksi Keluar &amp; {masukFlows.length}{" "}
+                transaksi Masuk
+              </strong>{" "}
+              untuk unit ini. Pastikan seluruh daftar di bawah memang ingin ikut
+              dihapus.
+            </p>
+          </div>
+        ) : (
+          <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
+            Penghapusan ini bersifat permanen. Nomor urut kode unit (
+            <strong className="text-[var(--text-primary)]">HP-xxx</strong>) dan
+            transaksi lainnya tidak akan diubah.
+          </div>
+        )}
+
+        {/* Daftar Transaksi Buku Kas Terkait */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-[var(--text-primary)]">
+              Transaksi Buku Kas Terkait ({relatedFlows.length})
+            </span>
+          </div>
+
+          {relatedFlows.length === 0 ? (
+            <div className="p-3 rounded-xl border border-dashed border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] text-center">
+              Tidak ada transaksi Buku Kas yang terhubung dengan{" "}
+              <strong>{unit.unit_code}</strong>.
+            </div>
+          ) : (
+            <div className="max-h-44 overflow-y-auto space-y-1.5 pr-0.5">
+              {relatedFlows.map((cf) => {
+                const isMasuk = cf.type === "MASUK";
+                return (
+                  <div
+                    key={cf.id || cf.trx_code}
+                    className="p-2.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          {cf.trx_code}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                            isMasuk
+                              ? "bg-[var(--color-profit-bg)] text-[var(--color-profit)]"
+                              : "bg-[var(--color-loss-bg)] text-[var(--color-loss)]"
+                          }`}
+                        >
+                          {isMasuk ? "Masuk" : "Keluar"}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">
+                        {cf.description}
+                      </div>
+                    </div>
+                    <span
+                      className={`font-bold tabular-nums shrink-0 ${
+                        isMasuk
+                          ? "text-[var(--color-profit)]"
+                          : "text-[var(--color-loss)]"
+                      }`}
+                    >
+                      {isMasuk ? "+" : "-"} {formatRupiah(cf.amount)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Checkbox Sinkronisasi Buku Kas */}
+        {relatedFlows.length > 0 && (
+          <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 text-xs text-[var(--text-primary)] cursor-pointer">
+            <input
+              type="checkbox"
+              disabled={deleting}
+              checked={deleteCash}
+              onChange={(e) => setDeleteCash(e.target.checked)}
+              className="w-4 h-4 mt-0.5 accent-[var(--accent-primary)] rounded shrink-0"
+            />
+            <span className="leading-relaxed">
+              {isReady && masukFlows.length === 0 ? (
+                <>
+                  <strong>
+                    Sekaligus hapus transaksi pembelian di Buku Kas
+                  </strong>{" "}
+                  agar Saldo Kas kembali akurat ({keluarFlows.length} transaksi)
+                </>
+              ) : (
+                <>
+                  <strong>
+                    Ikut bersihkan seluruh {relatedFlows.length} transaksi Buku
+                    Kas terkait
+                  </strong>{" "}
+                  (periksa daftar di atas agar saldo kas tetap sesuai)
+                </>
+              )}
+            </span>
+          </label>
+        )}
+
+        {/* Proteksi Ketik Ulang Kode ID untuk Unit SOLD */}
+        {isSold && (
+          <div>
+            <label className={labelCls}>
+              Ketik ulang kode unit{" "}
+              <span className="text-[var(--color-loss)] font-bold">
+                {unit.unit_code}
+              </span>{" "}
+              untuk konfirmasi *
+            </label>
+            <input
+              type="text"
+              disabled={deleting}
+              value={confirmCode}
+              onChange={(e) => setConfirmCode(e.target.value)}
+              placeholder={unit.unit_code}
+              autoComplete="off"
+              className={inputCls}
+            />
+          </div>
+        )}
+
+        <div className="flex gap-2 pt-1">
+          <motion.button
+            whileTap={tap}
+            type="button"
+            disabled={deleting}
+            onClick={close}
+            className="flex-1 py-3 rounded-xl border border-[var(--border-subtle)] text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50 cursor-pointer"
+          >
+            Batal
+          </motion.button>
+          <motion.button
+            whileTap={tap}
+            type="submit"
+            disabled={deleting || !codeMatches}
+            className="flex-1 py-3 rounded-xl bg-[#B4232F] hover:bg-[#961B25] disabled:opacity-45 text-white text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Trash2 className="w-4 h-4" />
+            {deleting ? "Menghapus..." : "Hapus Stok"}
+          </motion.button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
+/* =========================================================
+   6. MODAL KELOLA & HAPUS FOTO SATUAN DI /STOK (RAMAH IPAD)
+========================================================= */
+interface PhotoItem {
+  key: string;
+  kind: "framed" | "raw";
+  rawIndex?: number;
+  url: string;
+  label: string;
+}
+
+export function ManagePhotosModal({
+  unit,
+  onClose,
+  onUpdateUnit,
+  onPreviewPhoto,
+}: {
+  unit: PhoneUnit;
+  onClose: () => void;
+  onUpdateUnit: (
+    unitCode: string,
+    updates: Partial<PhoneUnit>
+  ) => Promise<void>;
+  onPreviewPhoto?: (urls: string[], startIndex: number) => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const [confirmItem, setConfirmItem] = useState<PhotoItem | null>(null);
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
+
+  const close = () => {
+    if (deletingKey) return;
+    setOpen(false);
+  };
+
+  const photoItems = React.useMemo<PhotoItem[]>(() => {
+    const list: PhotoItem[] = [];
+    if (unit.framed_image_url) {
+      list.push({
+        key: `framed:${unit.framed_image_url}`,
+        kind: "framed",
+        url: unit.framed_image_url,
+        label: "Cover Bingkai",
+      });
+    }
+    (unit.images || []).forEach((url, idx) => {
+      list.push({
+        key: `raw:${idx}:${url}`,
+        kind: "raw",
+        rawIndex: idx,
+        url,
+        label: idx === 0 ? "Cover Utama" : `Foto ${idx + 1}`,
+      });
+    });
+    return list;
+  }, [unit.framed_image_url, unit.images]);
+
+  const handleConfirmDelete = async () => {
+    if (!confirmItem || deletingKey) return;
+    setDeletingKey(confirmItem.key);
+    try {
+      if (confirmItem.kind === "framed") {
+        await onUpdateUnit(unit.unit_code, { framed_image_url: "" });
+      } else if (typeof confirmItem.rawIndex === "number") {
+        const nextImages = (unit.images || []).filter(
+          (_, i) => i !== confirmItem.rawIndex
+        );
+        const updates: Partial<PhoneUnit> = { images: nextImages };
+        // Jika tidak ada foto tersisa, bersihkan cover bingkai juga agar tidak rusak/yatim
+        if (nextImages.length === 0) {
+          updates.framed_image_url = "";
+        }
+        await onUpdateUnit(unit.unit_code, updates);
+      }
+      haptic();
+      toast.success(`Foto berhasil dihapus dari ${unit.unit_code}`);
+      setConfirmItem(null);
+    } catch (err) {
+      toast.error("Gagal menghapus foto", {
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setDeletingKey(null);
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onClose={close}
+      onExited={onClose}
+      maxWidthClassName="sm:max-w-xl"
+    >
+      <SheetHeader
+        title={`Kelola Foto ${unit.unit_code}`}
+        subtitle={`${unit.brand_model} • ${photoItems.length} foto tersimpan`}
+        icon={
+          <Images className="w-5 h-5 text-[var(--accent-soft-text)] shrink-0" />
+        }
+        onClose={close}
+      />
+
+      <div className="p-5 space-y-4">
+        <p className="text-xs text-[var(--text-secondary)]">
+          Menghapus foto hanya memperbarui galeri unit dan{" "}
+          <strong className="text-[var(--text-primary)]">tidak mengubah</strong>{" "}
+          Buku Kas, Saldo Kas, harga, atau status unit.
+        </p>
+
+        {/* Panel Konfirmasi Singkat Sebelum Hapus Foto Tersimpan */}
+        {confirmItem && (
+          <div className="p-3.5 rounded-xl bg-[var(--color-loss-bg)] border border-[var(--color-loss-border)] space-y-3">
+            <div className="flex items-center gap-3">
+              <img
+                src={confirmItem.url}
+                alt={confirmItem.label}
+                className="w-12 h-12 rounded-lg object-cover border border-[var(--border-subtle)] shrink-0"
+              />
+              <div className="min-w-0 text-xs">
+                <div className="font-bold text-[var(--color-loss)]">
+                  Hapus foto ini dari unit {unit.unit_code}?
+                </div>
+                <div className="text-[var(--text-secondary)] mt-0.5">
+                  {confirmItem.label} akan dilepas dari galeri Firestore.
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={Boolean(deletingKey)}
+                onClick={() => setConfirmItem(null)}
+                className="flex-1 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs font-semibold text-[var(--text-primary)] touch-manipulation cursor-pointer disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(deletingKey)}
+                onClick={handleConfirmDelete}
+                className="flex-1 py-2.5 rounded-xl bg-[#B4232F] hover:bg-[#961B25] text-white text-xs font-semibold flex items-center justify-center gap-1.5 touch-manipulation cursor-pointer disabled:opacity-50"
+              >
+                {deletingKey ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Menghapus...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Ya, Hapus Foto
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Galeri Foto Unit */}
+        {photoItems.length === 0 ? (
+          <div className="py-10 px-4 rounded-2xl border border-dashed border-[var(--border-subtle)] text-center space-y-1.5">
+            <Images className="w-8 h-8 text-[var(--text-secondary)] mx-auto" />
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              Tidak ada foto tersimpan
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Tambahkan foto baru melalui halaman Edit unit jika diperlukan.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {photoItems.map((item, idx) => {
+              const isBusy = deletingKey === item.key;
+              return (
+                <div
+                  key={item.key}
+                  onClick={() => {
+                    if (isBusy) return;
+                    onPreviewPhoto?.(
+                      photoItems.map((p) => p.url),
+                      idx
+                    );
+                  }}
+                  className={`relative aspect-square rounded-xl overflow-hidden border bg-[var(--bg-subtle)] cursor-zoom-in ${
+                    confirmItem?.key === item.key
+                      ? "border-[#B4232F] ring-2 ring-[#B4232F]/30"
+                      : "border-[var(--border-subtle)]"
+                  }`}
+                >
+                  <img
+                    src={item.url}
+                    alt={item.label}
+                    className={`w-full h-full object-cover transition-opacity ${
+                      isBusy ? "opacity-40" : "opacity-100"
+                    }`}
+                  />
+
+                  <span className="absolute bottom-1.5 left-1.5 right-1.5 text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/70 text-white text-center truncate">
+                    {item.label}
+                  </span>
+
+                  {/* Tombol Hapus Selalu Terlihat & Nyaman Sentuh untuk iPad */}
+                  <button
+                    type="button"
+                    disabled={Boolean(deletingKey)}
+                    aria-label={`Hapus ${item.label}`}
+                    title={`Hapus ${item.label}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setConfirmItem(item);
+                    }}
+                    className="absolute top-1.5 right-1.5 z-20 w-10 h-10 rounded-full bg-black/75 active:bg-[#B4232F] hover:bg-[#B4232F] text-white shadow-md flex items-center justify-center touch-manipulation cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    {isBusy ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </Sheet>
   );

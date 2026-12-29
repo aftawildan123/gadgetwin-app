@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
@@ -11,6 +11,8 @@ import {
   Check,
   Smartphone,
   Trash2,
+  X,
+  ImageOff,
 } from "lucide-react";
 import { useGadgetWin } from "@/context/GadgetWinContext";
 import { DeviceCategory, PhoneUnit } from "@/types";
@@ -23,7 +25,7 @@ import { buildCaption } from "@/lib/captions";
 import { dataUrlToBlob, uploadToCloudinary } from "@/lib/cloudinary";
 import { haptic } from "@/lib/feedback";
 import { CanvasFrameGenerator } from "@/components/CanvasFrameGenerator";
-import { UploadConfirmModal } from "@/components/Modals";
+import { DeleteUnitModal, UploadConfirmModal } from "@/components/Modals";
 import { Segmented } from "@/components/ui/Segmented";
 import { ProfitCard } from "@/components/ui/ProfitCard";
 import { Lightbox } from "@/components/ui/Lightbox";
@@ -33,7 +35,8 @@ function TambahStokContent() {
   const searchParams = useSearchParams();
   const editCode = searchParams.get("edit");
 
-  const { units, settings, addUnit, updateUnit } = useGadgetWin();
+  const { units, cashFlows, settings, addUnit, updateUnit, deleteUnit } =
+    useGadgetWin();
 
   const existingUnit = useMemo(
     () => (editCode ? units.find((u) => u.unit_code === editCode) : undefined),
@@ -74,6 +77,7 @@ function TambahStokContent() {
   const [andBattery, setAndBattery] = useState("Awet Normal");
 
   // Photos
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [images, setImages] = useState<string[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -82,6 +86,7 @@ function TambahStokContent() {
   const [saving, setSaving] = useState(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [savedUnitModal, setSavedUnitModal] = useState<PhoneUnit | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   // Load existing unit jika mode edit
@@ -194,16 +199,57 @@ function TambahStokContent() {
     }
   };
 
+  const handleRemovePhoto = (idx: number) => {
+    const removedUrl = images[idx];
+    if (removedUrl && removedUrl.startsWith("blob:")) {
+      try {
+        URL.revokeObjectURL(removedUrl);
+      } catch {
+        /* abaikan */
+      }
+    }
+
+    const nextImages = images.filter((_, i) => i !== idx);
+    setImages(nextImages);
+
+    if (nextImages.length === 0) {
+      setFramedDataUrl("");
+    }
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+
+    setLightboxIdx((prev) => {
+      if (prev === null) return null;
+      if (nextImages.length === 0) return null;
+      if (prev === idx) return null;
+      if (prev > idx) return prev - 1;
+      return Math.min(prev, nextImages.length - 1);
+    });
+
+    haptic();
+    toast.success(
+      idx === 0 && nextImages.length > 0
+        ? "Cover utama dihapus. Foto berikutnya otomatis jadi Cover Utama."
+        : "Foto dihapus dari daftar."
+    );
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!brandModel.trim()) return;
     setSaving(true);
     setUploadError(null);
     try {
-      let framedCloudUrl: string | undefined = existingUnit?.framed_image_url;
-      if (framedDataUrl && framedDataUrl.startsWith("data:image/")) {
-        const blob = dataUrlToBlob(framedDataUrl);
-        framedCloudUrl = await uploadToCloudinary(blob, `${nextCode}-cover.jpg`);
+      let framedCloudUrl = "";
+      if (images.length > 0) {
+        if (framedDataUrl && framedDataUrl.startsWith("data:image/")) {
+          const blob = dataUrlToBlob(framedDataUrl);
+          framedCloudUrl = await uploadToCloudinary(blob, `${nextCode}-cover.jpg`);
+        } else if (existingUnit?.framed_image_url) {
+          framedCloudUrl = existingUnit.framed_image_url;
+        }
       }
 
       const payload: Omit<PhoneUnit, "id" | "unit_code" | "created_at"> = {
@@ -220,7 +266,7 @@ function TambahStokContent() {
         ...(numTarget > 0 ? { target_price: numTarget } : {}),
         status: existingUnit ? existingUnit.status : "READY",
         images,
-        ...(framedCloudUrl ? { framed_image_url: framedCloudUrl } : {}),
+        framed_image_url: framedCloudUrl,
         ...(category === "ios"
           ? {
               specs_ios: {
@@ -334,16 +380,30 @@ function TambahStokContent() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-heading font-bold text-2xl text-[var(--text-primary)] tracking-tight">
-          {existingUnit
-            ? `Edit Stok ${existingUnit.unit_code}`
-            : "Tambah Stok & Auto-Post Studio"}
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Input modal unit, catat Buku Kas otomatis, sekaligus buat bingkai
-          cover 1:1 & caption IG/FB
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading font-bold text-2xl text-[var(--text-primary)] tracking-tight">
+            {existingUnit
+              ? `Edit Stok ${existingUnit.unit_code}`
+              : "Tambah Stok & Auto-Post Studio"}
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Input modal unit, catat Buku Kas otomatis, sekaligus buat bingkai
+            cover 1:1 & caption IG/FB
+          </p>
+        </div>
+
+        {existingUnit && (
+          <motion.button
+            whileTap={{ scale: 0.96 }}
+            type="button"
+            onClick={() => setShowDeleteModal(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--color-loss-border)] bg-[var(--color-loss-bg)] text-[var(--color-loss)] hover:opacity-90 text-xs font-semibold cursor-pointer self-start sm:self-auto transition-opacity"
+          >
+            <Trash2 className="w-4 h-4" />
+            Hapus Unit
+          </motion.button>
+        )}
       </div>
 
       {/* Mobile Tab Switcher */}
@@ -437,6 +497,7 @@ function TambahStokContent() {
                 Foto pertama otomatis masuk Bingkai GadgetWin 1080x1080px
               </span>
               <input
+                ref={fileInputRef}
                 type="file"
                 accept="image/*"
                 multiple
@@ -451,33 +512,42 @@ function TambahStokContent() {
               </div>
             )}
 
-            {images.length > 0 && (
-              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 pt-1">
+            {images.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 px-4 py-5 text-center flex flex-col items-center gap-1.5">
+                <ImageOff className="w-5 h-5 text-[var(--text-secondary)]" />
+                <p className="text-xs font-medium text-[var(--text-secondary)]">
+                  Belum ada foto terpilih. Ketuk area di atas untuk memilih foto dari galeri iPad/HP.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-1">
                 {images.map((url, idx) => (
                   <div
-                    key={idx}
+                    key={`${url}-${idx}`}
                     onClick={() => setLightboxIdx(idx)}
-                    className="relative aspect-square rounded-xl overflow-hidden border border-[var(--border-subtle)] group cursor-zoom-in"
+                    className="relative aspect-square rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-subtle)] cursor-zoom-in"
                   >
                     <img
                       src={url}
                       alt={`Foto ${idx + 1}`}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      className="w-full h-full object-cover"
                     />
                     {idx === 0 && (
-                      <span className="absolute bottom-1 left-1 right-1 text-[9px] font-bold bg-[var(--accent-primary)] text-[var(--accent-primary-text)] text-center py-0.5 rounded">
+                      <span className="absolute bottom-1.5 left-1.5 right-1.5 text-[10px] font-bold bg-[var(--accent-primary)] text-[var(--accent-primary-text)] text-center py-0.5 rounded-md shadow-sm">
                         Cover Utama
                       </span>
                     )}
                     <button
                       type="button"
+                      aria-label={`Hapus foto ${idx + 1}`}
+                      title={`Hapus foto ${idx + 1}`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setImages((prev) => prev.filter((_, i) => i !== idx));
+                        handleRemovePhoto(idx);
                       }}
-                      className="absolute top-1 right-1 p-1 rounded-md bg-black/60 text-white opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                      className="absolute top-1.5 right-1.5 z-20 w-10 h-10 rounded-full bg-black/75 active:bg-[#B4232F] hover:bg-[#B4232F] text-white shadow-md flex items-center justify-center touch-manipulation cursor-pointer transition-colors"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <X className="w-4 h-4" />
                     </button>
                   </div>
                 ))}
@@ -770,15 +840,31 @@ function TambahStokContent() {
               </span>
             </div>
 
-            <CanvasFrameGenerator
-              imageSrc={images[0]}
-              brandModel={brandModel}
-              storage={storage}
-              conditionSummary={conditionSummary}
-              targetPrice={numTarget}
-              settings={settings}
-              onRendered={setFramedDataUrl}
-            />
+            <div className="relative">
+              <CanvasFrameGenerator
+                imageSrc={images[0]}
+                brandModel={brandModel}
+                storage={storage}
+                conditionSummary={conditionSummary}
+                targetPrice={numTarget}
+                settings={settings}
+                onRendered={setFramedDataUrl}
+              />
+              {images.length > 0 && (
+                <button
+                  type="button"
+                  aria-label="Hapus foto cover utama"
+                  title="Hapus foto cover utama"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRemovePhoto(0);
+                  }}
+                  className="absolute top-2.5 right-2.5 z-20 w-10 h-10 rounded-full bg-black/75 active:bg-[#B4232F] hover:bg-[#B4232F] text-white shadow-lg flex items-center justify-center touch-manipulation cursor-pointer transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="gw-card p-4 space-y-3 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
@@ -857,6 +943,16 @@ function TambahStokContent() {
           onUploadIG={handleUploadIGNow}
           onDownloadPhotos={handleDownloadAndCopy}
           onLater={() => router.push("/stok")}
+        />
+      )}
+
+      {existingUnit && showDeleteModal && (
+        <DeleteUnitModal
+          unit={existingUnit}
+          cashFlows={cashFlows}
+          onClose={() => setShowDeleteModal(false)}
+          onConfirm={deleteUnit}
+          onDeleted={() => router.push("/stok")}
         />
       )}
     </div>

@@ -15,6 +15,7 @@ import {
   onSnapshot,
   setDoc,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import {
   auth,
@@ -60,6 +61,10 @@ interface GadgetWinContextValue {
     unit: PhoneUnit;
     lossReason: string;
     lossDate: string;
+  }) => Promise<void>;
+  deleteUnit: (params: {
+    unit: PhoneUnit;
+    cashFlowIdsToDelete: string[];
   }) => Promise<void>;
   addCashFlow: (params: {
     date: string;
@@ -309,6 +314,35 @@ export function GadgetWinProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const deleteUnit: GadgetWinContextValue["deleteUnit"] = async ({
+    unit,
+    cashFlowIdsToDelete,
+  }) => {
+    const unitDocId = unit.id || unit.unit_code;
+    const uniqueCashIds = Array.from(new Set(cashFlowIdsToDelete.filter(Boolean)));
+
+    if (isDemoMode || !db) {
+      const nextUnits = units.filter(
+        (u) => (u.id || u.unit_code) !== unitDocId && u.unit_code !== unit.unit_code
+      );
+      const idSet = new Set(uniqueCashIds);
+      const nextCash = cashFlows.filter(
+        (c) => !idSet.has(c.id || c.trx_code) && !idSet.has(c.trx_code)
+      );
+      persistDemoUnits(nextUnits);
+      persistDemoCash(nextCash);
+      return;
+    }
+
+    // Eksekusi atomik dengan writeBatch (tidak me-re-index dokumen lain)
+    const batch = writeBatch(db);
+    batch.delete(doc(db, "units", unitDocId));
+    for (const trxId of uniqueCashIds) {
+      batch.delete(doc(db, "cash_flows", trxId));
+    }
+    await batch.commit();
+  };
+
   const updateSettings = async (newSettings: StoreSettings) => {
     setSettings(newSettings);
     if (isDemoMode || !db) {
@@ -373,6 +407,7 @@ export function GadgetWinProvider({ children }: { children: React.ReactNode }) {
         updateUnit,
         markUnitSold,
         markUnitLost,
+        deleteUnit,
         addCashFlow,
         updateSettings,
         refreshData,

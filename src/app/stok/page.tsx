@@ -17,6 +17,8 @@ import {
   AlertTriangle,
   Smartphone,
   ZoomIn,
+  Trash2,
+  Images,
 } from "lucide-react";
 import { useGadgetWin } from "@/context/GadgetWinContext";
 import { DeviceCategory, PhoneUnit, UnitStatus } from "@/types";
@@ -24,7 +26,12 @@ import { formatRupiah, formatTanggal } from "@/lib/formatters";
 import { buildCaption, buildSoldOutCaption } from "@/lib/captions";
 import { exportGadgetWinWorkbook } from "@/lib/excel-export";
 import { haptic } from "@/lib/feedback";
-import { MarkLostModal, MarkSoldModal } from "@/components/Modals";
+import {
+  DeleteUnitModal,
+  ManagePhotosModal,
+  MarkLostModal,
+  MarkSoldModal,
+} from "@/components/Modals";
 import { Segmented } from "@/components/ui/Segmented";
 import { Lightbox } from "@/components/ui/Lightbox";
 import {
@@ -46,6 +53,7 @@ export default function StokPage() {
     updateUnit,
     markUnitSold,
     markUnitLost,
+    deleteUnit,
     refreshData,
   } = useGadgetWin();
 
@@ -56,6 +64,15 @@ export default function StokPage() {
 
   const [soldTarget, setSoldTarget] = useState<PhoneUnit | null>(null);
   const [lostTarget, setLostTarget] = useState<PhoneUnit | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PhoneUnit | null>(null);
+  const [photoTargetCode, setPhotoTargetCode] = useState<string | null>(null);
+  const photoTargetUnit = useMemo(
+    () =>
+      photoTargetCode
+        ? units.find((u) => u.unit_code === photoTargetCode) ?? null
+        : null,
+    [photoTargetCode, units]
+  );
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{
@@ -436,17 +453,25 @@ export default function StokPage() {
                       {unit.category === "ios" ? "iOS" : "Android"}
                     </span>
 
-                    {photoCount > 1 && (
-                      <span className="absolute bottom-2.5 right-2.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm text-white tabular-nums">
-                        {photoCount} foto
-                      </span>
+                    {photoCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPhotoTargetCode(unit.unit_code);
+                        }}
+                        className="absolute bottom-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 min-h-[36px] rounded-full bg-black/75 active:bg-black text-white shadow-md touch-manipulation cursor-pointer tabular-nums"
+                      >
+                        <Images className="w-3.5 h-3.5" />
+                        Kelola ({photoCount})
+                      </button>
                     )}
                   </div>
 
                   {/* Body */}
                   <div className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <div className="text-[11px] text-[var(--text-secondary)] font-medium">
                           {unit.unit_code} • Beli {formatTanggal(unit.buy_date)}
                         </div>
@@ -454,15 +479,38 @@ export default function StokPage() {
                           {unit.brand_model}
                         </h3>
                       </div>
-                      <motion.div whileTap={{ scale: 0.9 }}>
-                        <Link
-                          href={`/tambah?edit=${unit.unit_code}`}
-                          title="Edit / Lengkapi Data"
-                          className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] block"
+                      <div className="flex items-center gap-1 shrink-0">
+                        <motion.button
+                          whileTap={{ scale: 0.9 }}
+                          type="button"
+                          onClick={() => setPhotoTargetCode(unit.unit_code)}
+                          title={`Kelola Foto ${unit.unit_code}`}
+                          aria-label={`Kelola Foto ${unit.unit_code}`}
+                          className="p-2 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] touch-manipulation cursor-pointer"
                         >
-                          <Edit3 className="w-4 h-4" />
-                        </Link>
-                      </motion.div>
+                          <Images className="w-4 h-4" />
+                        </motion.button>
+                        <motion.div whileTap={{ scale: 0.9 }}>
+                          <Link
+                            href={`/tambah?edit=${unit.unit_code}`}
+                            title="Edit / Lengkapi Data"
+                            aria-label={`Edit ${unit.unit_code}`}
+                            className="p-2 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] block"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </Link>
+                        </motion.div>
+                        <motion.button
+                          whileTap={{ scale: 0.9 }}
+                          type="button"
+                          onClick={() => setDeleteTarget(unit)}
+                          title={`Hapus ${unit.unit_code}`}
+                          aria-label={`Hapus ${unit.unit_code}`}
+                          className="p-2 rounded-lg text-[var(--color-loss)]/80 hover:text-[var(--color-loss)] hover:bg-[var(--color-loss-bg)] transition-colors touch-manipulation cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </motion.button>
+                      </div>
                     </div>
 
                     <div>
@@ -618,6 +666,7 @@ export default function StokPage() {
                     Laba Bersih
                   </th>
                   <th className="py-3 px-3 font-semibold">Status</th>
+                  <th className="py-3 px-3 font-semibold text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -689,6 +738,36 @@ export default function StokPage() {
                           {u.needsAudit ? "AUDIT" : u.status}
                         </span>
                       </td>
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setPhotoTargetCode(u.unit_code)}
+                            title={`Kelola Foto ${u.unit_code}`}
+                            aria-label={`Kelola Foto ${u.unit_code}`}
+                            className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] touch-manipulation cursor-pointer inline-flex"
+                          >
+                            <Images className="w-3.5 h-3.5" />
+                          </button>
+                          <Link
+                            href={`/tambah?edit=${u.unit_code}`}
+                            title={`Edit ${u.unit_code}`}
+                            aria-label={`Edit ${u.unit_code}`}
+                            className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] inline-flex"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(u)}
+                            title={`Hapus ${u.unit_code}`}
+                            aria-label={`Hapus ${u.unit_code}`}
+                            className="p-1.5 rounded-lg text-[var(--color-loss)]/80 hover:text-[var(--color-loss)] hover:bg-[var(--color-loss-bg)] transition-colors touch-manipulation cursor-pointer inline-flex"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -720,6 +799,26 @@ export default function StokPage() {
           unit={lostTarget}
           onClose={() => setLostTarget(null)}
           onConfirm={markUnitLost}
+        />
+      )}
+
+      {deleteTarget && (
+        <DeleteUnitModal
+          unit={deleteTarget}
+          cashFlows={cashFlows}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={deleteUnit}
+        />
+      )}
+
+      {photoTargetUnit && (
+        <ManagePhotosModal
+          unit={photoTargetUnit}
+          onClose={() => setPhotoTargetCode(null)}
+          onUpdateUnit={updateUnit}
+          onPreviewPhoto={(urls, startIndex) =>
+            setLightbox({ images: urls, index: startIndex })
+          }
         />
       )}
     </div>
