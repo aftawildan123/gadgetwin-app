@@ -33,6 +33,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { DashboardSkeleton } from "@/components/ui/Skeleton";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { PulseDot } from "@/components/ui/PulseDot";
+import { ActivityCalendar } from "@/components/ActivityCalendar";
 
 type PeriodMode = "all" | "month" | "year";
 type RoiViewMode = "tier" | "category";
@@ -929,8 +930,11 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* ZONA KANAN: Posisi Kas & Penjualan Terakhir (Vertikal Ringkas) */}
+              {/* ZONA KANAN: Kalender Aktivitas, Posisi Kas & Penjualan Terakhir */}
               <div className="xl:col-span-4 space-y-4 min-w-0">
+                {/* 0. Kalender Aktivitas Bulanan */}
+                <ActivityCalendar units={units} cashFlows={cashFlows} />
+
                 {/* 1. Posisi Kas */}
                 <div className="gw-card p-4 sm:p-5">
                   <div className="flex items-center justify-between mb-3.5">
