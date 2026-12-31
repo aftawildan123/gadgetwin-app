@@ -3,10 +3,15 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   User,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
   signOut as firebaseSignOut,
 } from "firebase/auth";
+import {
+  AUTH_DENIED_MESSAGE,
+  isAllowedAdminEmail,
+} from "@/lib/auth-allowlist";
 import {
   collection,
   doc,
@@ -39,11 +44,15 @@ interface GadgetWinContextValue {
   loading: boolean;
   /** true sampai snapshot pertama units & cash_flows diterima */
   dataLoading: boolean;
+  signingIn: boolean;
+  authError: string | null;
+  clearAuthError: () => void;
+  getIdToken: () => Promise<string | null>;
   isDemoMode: boolean;
   units: PhoneUnit[];
   cashFlows: CashFlow[];
   settings: StoreSettings;
-  signInGoogle: () => Promise<void>;
+  signInGoogle: () => Promise<boolean>;
   signOut: () => Promise<void>;
   addUnit: (
     unitData: Omit<PhoneUnit, "id" | "unit_code" | "created_at">,
@@ -89,6 +98,8 @@ const LS_SETTINGS_KEY = "gadgetwin_demo_settings_v1";
 export function GadgetWinProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [units, setUnits] = useState<PhoneUnit[]>([]);
   const [cashFlows, setCashFlows] = useState<CashFlow[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
@@ -97,7 +108,7 @@ export function GadgetWinProvider({ children }: { children: React.ReactNode }) {
 
   const isDemoMode = !isFirebaseConfigured;
 
-  // Auth listener
+  // Auth listener (fail-closed terhadap allowlist email admin)
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
       // Load demo data from localStorage
@@ -118,16 +129,82 @@ export function GadgetWinProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const unsub = onAuthStateChanged(auth, (u) => {
+    let cancelled = false;
+    const firebaseAuth = auth;
+
+    // Antisipasi hasil signInWithRedirect bila suatu saat digunakan
+    getRedirectResult(firebaseAuth)
+      .then(async (res) => {
+        if (cancelled || !res?.user) return;
+        if (!isAllowedAdminEmail(res.user.email, res.user.emailVerified)) {
+          setUser(null);
+          setUnits([]);
+          setCashFlows([]);
+          setUnitsReady(false);
+          setCashReady(false);
+          setAuthError(AUTH_DENIED_MESSAGE);
+          try {
+            await firebaseSignOut(firebaseAuth);
+          } catch {
+            /* abaikan */
+          }
+        }
+      })
+      .catch(() => {
+        /* abaikan jika tidak ada redirect tertunda */
+      });
+
+    const unsub = onAuthStateChanged(firebaseAuth, async (u) => {
+      if (cancelled) return;
+
+      if (!u) {
+        setUser(null);
+        setUnits([]);
+        setCashFlows([]);
+        setUnitsReady(false);
+        setCashReady(false);
+        setLoading(false);
+        return;
+      }
+
+      if (!isAllowedAdminEmail(u.email, u.emailVerified)) {
+        setUser(null);
+        setUnits([]);
+        setCashFlows([]);
+        setUnitsReady(false);
+        setCashReady(false);
+        setAuthError(AUTH_DENIED_MESSAGE);
+        try {
+          await firebaseSignOut(firebaseAuth);
+        } catch {
+          /* abaikan */
+        }
+        if (!cancelled) {
+          setLoading(false);
+        }
+        return;
+      }
+
+      setAuthError(null);
       setUser(u);
       setLoading(false);
     });
-    return () => unsub();
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, []);
 
-  // Firestore real-time listeners
+  // Firestore real-time listeners (hanya aktif jika user terverifikasi & lolos allowlist)
   useEffect(() => {
-    if (!isFirebaseConfigured || !db || !user) return;
+    if (
+      !isFirebaseConfigured ||
+      !db ||
+      !user ||
+      !isAllowedAdminEmail(user.email, user.emailVerified)
+    ) {
+      return;
+    }
 
     const unsubUnits = onSnapshot(
       collection(db, "units"),
@@ -178,13 +255,68 @@ export function GadgetWinProvider({ children }: { children: React.ReactNode }) {
     if (isDemoMode) localStorage.setItem(LS_CASH_KEY, JSON.stringify(next));
   };
 
-  const signInGoogle = async () => {
-    if (!auth || !googleProvider) return;
-    await signInWithPopup(auth, googleProvider);
+  const clearAuthError = () => setAuthError(null);
+
+  const getIdToken = async (): Promise<string | null> => {
+    if (!auth?.currentUser) return null;
+    try {
+      return await auth.currentUser.getIdToken();
+    } catch {
+      return null;
+    }
+  };
+
+  const signInGoogle = async (): Promise<boolean> => {
+    if (!auth || !googleProvider) return false;
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      googleProvider.setCustomParameters({ prompt: "select_account" });
+      const credential = await signInWithPopup(auth, googleProvider);
+      const signedInUser = credential.user;
+
+      if (!isAllowedAdminEmail(signedInUser.email, signedInUser.emailVerified)) {
+        setUser(null);
+        setUnits([]);
+        setCashFlows([]);
+        setUnitsReady(false);
+        setCashReady(false);
+        setAuthError(AUTH_DENIED_MESSAGE);
+        await firebaseSignOut(auth);
+        return false;
+      }
+
+      setAuthError(null);
+      setUser(signedInUser);
+      return true;
+    } catch (err) {
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? String((err as { code?: unknown }).code)
+          : "";
+      if (
+        code === "auth/popup-closed-by-user" ||
+        code === "auth/cancelled-popup-request"
+      ) {
+        return false;
+      }
+      setAuthError(
+        "Gagal masuk dengan Google. Pastikan popup tidak diblokir lalu coba lagi."
+      );
+      return false;
+    } finally {
+      setSigningIn(false);
+    }
   };
 
   const signOut = async () => {
     if (!auth) return;
+    setAuthError(null);
+    setUser(null);
+    setUnits([]);
+    setCashFlows([]);
+    setUnitsReady(false);
+    setCashReady(false);
     await firebaseSignOut(auth);
   };
 
@@ -397,6 +529,10 @@ export function GadgetWinProvider({ children }: { children: React.ReactNode }) {
         user,
         loading,
         dataLoading: loading || !(unitsReady && cashReady),
+        signingIn,
+        authError,
+        clearAuthError,
+        getIdToken,
         isDemoMode,
         units,
         cashFlows,

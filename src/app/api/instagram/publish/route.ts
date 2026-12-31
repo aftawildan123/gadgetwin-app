@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyAdminRequest } from "@/lib/server-auth";
 
 interface MetaErrorPayload {
   error?: {
@@ -155,6 +156,15 @@ async function fetchPermalinkSafe(
 
 export async function POST(req: NextRequest) {
   try {
+    // Verifikasi Firebase ID Token + allowlist email admin secara fail-closed
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      return NextResponse.json(
+        { error: authCheck.error },
+        { status: authCheck.status }
+      );
+    }
+
     const body = await req.json();
     const { images, caption, unitCode } = body as {
       images?: string[];

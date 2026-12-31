@@ -35,7 +35,7 @@ function TambahStokContent() {
   const searchParams = useSearchParams();
   const editCode = searchParams.get("edit");
 
-  const { units, cashFlows, settings, addUnit, updateUnit, deleteUnit } =
+  const { units, cashFlows, settings, getIdToken, addUnit, updateUnit, deleteUnit } =
     useGadgetWin();
 
   const existingUnit = useMemo(
@@ -347,9 +347,16 @@ function TambahStokContent() {
   const handleUploadIGNow = async () => {
     if (!savedUnitModal) return;
     const coverUrl = savedUnitModal.framed_image_url;
+    const idToken = await getIdToken();
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (idToken) {
+      headers.Authorization = `Bearer ${idToken}`;
+    }
     const res = await fetch("/api/instagram/publish", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({
         unitCode: savedUnitModal.unit_code,
         images: [

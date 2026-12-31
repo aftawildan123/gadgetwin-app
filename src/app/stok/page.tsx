@@ -50,6 +50,7 @@ export default function StokPage() {
     cashFlows,
     settings,
     dataLoading,
+    getIdToken,
     updateUnit,
     markUnitSold,
     markUnitLost,
@@ -166,9 +167,16 @@ export default function StokPage() {
 
     setUploadingId(unit.unit_code);
     try {
+      const idToken = await getIdToken();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (idToken) {
+        headers.Authorization = `Bearer ${idToken}`;
+      }
       const res = await fetch("/api/instagram/publish", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           unitCode: unit.unit_code,
           images: imagesToSend,

@@ -2,21 +2,22 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   LayoutDashboard,
   Smartphone,
   PlusCircle,
   Wallet,
-  LogIn,
   LogOut,
   ShieldCheck,
   Sun,
   Moon,
+  Loader2,
 } from "lucide-react";
 import { useGadgetWin } from "@/context/GadgetWinContext";
 import { isFirebaseConfigured } from "@/lib/firebase";
+import { isAllowedAdminEmail } from "@/lib/auth-allowlist";
 import { PulseDot } from "@/components/ui/PulseDot";
 import { useTheme } from "@/components/Providers";
 import { haptic } from "@/lib/feedback";
@@ -33,12 +34,30 @@ const pillSpring = { type: "spring", stiffness: 560, damping: 42, mass: 0.7 } as
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
 
   const { resolvedTheme, setTheme, toggleTheme } = useTheme();
-  const { units, settings, user, isDemoMode, signInGoogle, signOut, loading } =
+  const { units, settings, user, isDemoMode, signOut, loading } =
     useGadgetWin();
+
+  const isLoginPage = pathname === "/login";
+  const isAuthorized =
+    !isFirebaseConfigured ||
+    (Boolean(user) && isAllowedAdminEmail(user?.email, user?.emailVerified));
+
+  // Redirect ketat ke /login untuk user belum terotorisasi & ke / jika sudah login di /login
+  useEffect(() => {
+    if (isFirebaseConfigured && !loading && !isAuthorized && !isLoginPage) {
+      router.replace("/login");
+    } else if (
+      isLoginPage &&
+      (!isFirebaseConfigured || (!loading && isAuthorized))
+    ) {
+      router.replace("/");
+    }
+  }, [loading, isAuthorized, isLoginPage, router]);
 
   // Muat preferensi sidebar: default collapsed di iPad/tablet (768-1023px), expanded di desktop (>=1024px)
   useEffect(() => {
@@ -91,35 +110,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     toggleTheme();
   };
 
-  // Jika Firebase sudah dikonfigurasi tetapi user belum login
-  if (!loading && isFirebaseConfigured && !user) {
+  // Halaman /login dirender tanpa sidebar/bottom-nav
+  if (isLoginPage) {
+    if (isFirebaseConfigured && (loading || isAuthorized)) {
+      return (
+        <div className="min-h-screen bg-[var(--bg-page)] flex flex-col items-center justify-center p-4 gap-3 text-[var(--text-secondary)]">
+          <Loader2 className="w-6 h-6 animate-spin text-[var(--accent-primary)]" />
+          <p className="text-sm font-medium">Memeriksa sesi admin...</p>
+        </div>
+      );
+    }
+    return <>{children}</>;
+  }
+
+  // Fail-closed gate: JANGAN pernah render halaman/data internal saat masih loading atau belum terotorisasi
+  if (isFirebaseConfigured && (loading || !isAuthorized)) {
     return (
-      <div className="min-h-screen bg-[var(--bg-page)] flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
-          className="gw-card p-8 max-w-md w-full text-center shadow-sm"
-        >
-          <div className="w-14 h-14 rounded-2xl bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-heading font-extrabold text-2xl flex items-center justify-center mx-auto mb-4">
-            GW
-          </div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-2">
-            GadgetWin Operations
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)] mb-6">
-            Masuk dengan akun Google admin untuk mengakses stok HP, Buku Kas, dan
-            Auto-Post Studio.
-          </p>
-          <motion.button
-            whileTap={{ scale: 0.96 }}
-            onClick={signInGoogle}
-            className="w-full py-3 px-4 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-text)] font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
-          >
-            <LogIn className="w-4 h-4" />
-            Masuk dengan Google
-          </motion.button>
-        </motion.div>
+      <div className="min-h-screen bg-[var(--bg-page)] flex flex-col items-center justify-center p-4 gap-3 text-[var(--text-secondary)]">
+        <div className="w-12 h-12 rounded-2xl bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-heading font-extrabold text-xl flex items-center justify-center shadow-sm">
+          GW
+        </div>
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)]" />
+          <span>
+            {loading ? "Memverifikasi akses admin..." : "Mengarahkan ke halaman login..."}
+          </span>
+        </div>
       </div>
     );
   }
